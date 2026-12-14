@@ -1,153 +1,380 @@
 import express, { Request, Response } from 'express';
+import cors from 'cors';
+import path from 'path';
+import fs from 'fs';
+import dotenv from 'dotenv';
 import { PrismaClient } from '@prisma/client';
-import { getAvailableSlots } from './availability';
+
+dotenv.config();
 
 const app = express();
 const prisma = new PrismaClient();
+const db = prisma as any;
 
+app.use(cors());
 app.use(express.json());
+app.use(express.static(path.join(__dirname, '..', 'public')));
 
-// Rota de Healthcheck (útil para verificar se a API está online no Render)
-app.get('/health', (req: Request, res: Response) => {
-  return res.json({ status: 'ok', message: 'API da Barbearia rodando!' });
-});
+const ARQUIVO_BACKUP = path.join(__dirname, '..', 'agendamentos-local.json');
 
-// 1. ROTA GET /availability - Consulta de horários disponíveis
-app.get('/availability', async (req: Request, res: Response) => {
+function lerBackupLocal(): any[] {
   try {
-    const { barberId, serviceId, date } = req.query;
-
-    if (!barberId || !serviceId || !date) {
-      return res.status(400).json({ 
-        error: 'Forneça barberId, serviceId e date no formato YYYY-MM-DD.' 
-      });
-    }
-
-    const slots = await getAvailableSlots(
-      String(barberId), 
-      String(serviceId), 
-      String(date)
-    );
-
-    return res.json({ date, slots });
-  } catch (error) {
-    console.error('Erro na rota de disponibilidade:', error);
-    return res.status(500).json({ error: 'Erro ao buscar horários disponíveis.' });
+    if (!fs.existsSync(ARQUIVO_BACKUP)) return [];
+    return JSON.parse(fs.readFileSync(ARQUIVO_BACKUP, 'utf-8'));
+  } catch {
+    return [];
   }
-});
+}
 
-// 2. ROTA GET /appointments - Listar agendamentos do dia por barbeiro
-app.get('/appointments', async (req: Request, res: Response) => {
+function salvarBackupLocal(lista: any[]) {
   try {
-    const { barberId, date } = req.query;
+    fs.writeFileSync(ARQUIVO_BACKUP, JSON.stringify(lista, null, 2), 'utf-8');
+  } catch (e) {
+    console.warn('Aviso ao gravar backup local:', e);
+  }
+}
 
-    if (!barberId || !date) {
-      return res.status(400).json({ 
-        error: 'Forneça barberId e date (YYYY-MM-DD).' 
-      });
+const CATALOGO_15 = [
+  { id: 'srv-1', nome: 'Corte máquina', name: 'Corte máquina', descricao: 'Corte completo na máquina', description: 'Corte completo na máquina', preco: 33, price: 33, duracao: 30, duration: 30 },
+  { id: 'srv-2', nome: 'Corte & Barba', name: 'Corte & Barba', descricao: 'Combo corte + barba completa', description: 'Combo corte + barba completa', preco: 65, price: 65, duracao: 50, duration: 50 },
+  { id: 'srv-3', nome: 'Barba', name: 'Barba', descricao: 'Modelagem e acabamento na navalha', description: 'Modelagem e acabamento na navalha', preco: 35, price: 35, duracao: 25, duration: 25 },
+  { id: 'srv-4', nome: 'Corte degrade tradicional', name: 'Corte degrade tradicional', descricao: 'Disfarce e acabamento preciso', description: 'Disfarce e acabamento preciso', preco: 40, price: 40, duracao: 30, duration: 30 },
+  { id: 'srv-5', nome: 'Corte na tesoura', name: 'Corte na tesoura', descricao: 'Corte clássico modelado na tesoura', description: 'Corte clássico modelado na tesoura', preco: 40, price: 40, duracao: 30, duration: 30 },
+  { id: 'srv-6', nome: 'Navalhado', name: 'Navalhado', descricao: 'Acabamento zerado na navalha', description: 'Acabamento zerado na navalha', preco: 45, price: 45, duracao: 35, duration: 35 },
+  { id: 'srv-7', nome: 'Corte e sobrancelha', name: 'Corte e sobrancelha', descricao: 'Corte + alinhamento de sobrancelha', description: 'Corte + alinhamento de sobrancelha', preco: 55, price: 55, duracao: 50, duration: 50 },
+  { id: 'srv-8', nome: 'Navalhado e sobrancelha', name: 'Navalhado e sobrancelha', descricao: 'Corte navalhado + sobrancelha', description: 'Corte navalhado + sobrancelha', preco: 60, price: 60, duracao: 45, duration: 45 },
+  { id: 'srv-9', nome: 'Barba, Cabelo e sobrancelha', name: 'Barba, Cabelo e sobrancelha', descricao: 'Pacote completo', description: 'Pacote completo', preco: 80, price: 80, duracao: 60, duration: 60 },
+  { id: 'srv-10', nome: 'Pezinho', name: 'Pezinho', descricao: 'Acabamento e contorno', description: 'Acabamento e contorno', preco: 15, price: 15, duracao: 10, duration: 10 },
+  { id: 'srv-11', nome: 'Sobrancelha', name: 'Sobrancelha', descricao: 'Design e limpeza na navalha', description: 'Design e limpeza na navalha', preco: 20, price: 20, duracao: 20, duration: 20 },
+  { id: 'srv-12', nome: 'Alisamento', name: 'Alisamento', descricao: 'Alisamento capilar masculino', description: 'Alisamento capilar masculino', preco: 100, price: 100, duracao: 50, duration: 50 },
+  { id: 'srv-13', nome: 'Luzes', name: 'Luzes', descricao: 'Reflexos e descoloração', description: 'Reflexos e descoloração', preco: 120, price: 120, duracao: 60, duration: 60 },
+  { id: 'srv-14', nome: 'Nevou', name: 'Nevou', descricao: 'Platinado global', description: 'Platinado global', preco: 120, price: 120, duracao: 60, duration: 60 },
+  { id: 'srv-15', nome: 'Plástica dos fios', name: 'Plástica dos fios', descricao: 'Selagem e reconstrução capilar', description: 'Selagem e reconstrução capilar', preco: 160, price: 160, duracao: 90, duration: 90 },
+];
+
+function horaParaMinutos(hhmm: string): number {
+  const [h, m] = String(hhmm || '00:00').split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+async function garantirCatalogoNoBanco(): Promise<any[]> {
+  try {
+    let shop = db.shop ? await db.shop.findFirst() : null;
+    if (db.shop && !shop) {
+      shop = await db.shop.create({ data: { name: 'BarberPro Studio', slug: 'barberpro' } });
     }
 
-    const startOfDay = new Date(`${date}T00:00:00.000Z`);
-    const endOfDay = new Date(`${date}T23:59:59.999Z`);
+    let barbeiro = await db.user.findFirst();
+    if (!barbeiro) {
+      const dadosUser: any = {
+        name: 'Barbeiro Principal',
+        email: 'admin@barberpro.com',
+        password: '123',
+        role: 'BARBER',
+      };
+      if (shop) dadosUser.shopId = shop.id;
+      barbeiro = await db.user.create({ data: dadosUser });
+    }
 
-    const appointments = await prisma.appointment.findMany({
-      where: {
-        userId: String(barberId),
-        startTime: {
-          gte: startOfDay,
-          lte: endOfDay,
-        },
-      },
+    const existentes: any[] = await db.service.findMany();
+    const nomesExistentes = new Set(existentes.map((s: any) => String(s.name || '').trim().toLowerCase()));
+
+    for (const item of CATALOGO_15) {
+      if (!nomesExistentes.has(item.name.toLowerCase())) {
+        const dadosServ: any = {
+          name: item.name,
+          description: item.description,
+          price: item.price,
+          duration: item.duration,
+          barberId: barbeiro.id,
+        };
+        if (shop) dadosServ.shopId = shop.id;
+        await db.service.create({ data: dadosServ });
+      }
+    }
+
+    const todos: any[] = await db.service.findMany({ orderBy: { price: 'asc' } });
+    return todos.map((s: any) => ({
+      id: s.id,
+      nome: s.name || s.nome,
+      name: s.name || s.nome,
+      descricao: s.description || s.descricao || '',
+      description: s.description || s.descricao || '',
+      preco: Number(s.price ?? s.preco ?? 0),
+      price: Number(s.price ?? s.preco ?? 0),
+      duracao: Number(s.duration ?? s.duracao ?? 30),
+      duration: Number(s.duration ?? s.duracao ?? 30),
+    }));
+  } catch {
+    return CATALOGO_15;
+  }
+}
+
+async function listarBarbeiros(_req: Request, res: Response) {
+  try {
+    const users: any[] = await db.user.findMany();
+    if (!users.length) return res.json([{ id: '1', nome: 'Barbeiro Principal', name: 'Barbeiro Principal' }]);
+    return res.json(users.map((u: any) => ({
+      id: u.id,
+      nome: u.name || u.nome || 'Barbeiro Principal',
+      name: u.name || u.nome || 'Barbeiro Principal',
+      email: u.email,
+    })));
+  } catch {
+    return res.json([{ id: '1', nome: 'Barbeiro Principal', name: 'Barbeiro Principal' }]);
+  }
+}
+
+app.get('/api/barbeiros', listarBarbeiros);
+app.get('/barbeiros', listarBarbeiros);
+
+async function listarServicos(_req: Request, res: Response) {
+  const lista = await garantirCatalogoNoBanco();
+  return res.json(lista);
+}
+
+app.get('/api/servicos', listarServicos);
+app.get('/servicos', listarServicos);
+
+async function obterTodosAgendamentosUnificados(): Promise<any[]> {
+  let doBanco: any[] = [];
+  try {
+    const lista: any[] = await db.appointment.findMany({
       include: {
         service: true,
+        services: { include: { service: true } },
       },
-      orderBy: {
-        startTime: 'asc',
-      },
+      orderBy: { startTime: 'asc' },
     });
 
-    return res.json({ date, appointments });
-  } catch (error) {
-    console.error('Erro ao listar agendamentos:', error);
-    return res.status(500).json({ error: 'Erro interno ao buscar agendamentos.' });
-  }
-});
+    doBanco = lista.map((a: any) => {
+      const inicio = new Date(a.startTime);
+      const fim = a.endTime ? new Date(a.endTime) : new Date(inicio.getTime() + 30 * 60000);
+      const isoDate = inicio.toISOString().split('T')[0];
+      const horaStr = `${String(inicio.getUTCHours()).padStart(2, '0')}:${String(inicio.getUTCMinutes()).padStart(2, '0')}`;
+      const duracaoMin = Math.max(10, Math.round((fim.getTime() - inicio.getTime()) / 60000));
 
-// 3. ROTA POST /appointments - Criar novo agendamento
-app.post('/appointments', async (req: Request, res: Response) => {
+      const itensPivot: any[] = Array.isArray(a.services) ? a.services : [];
+      const nomesServicos = itensPivot.length
+        ? itensPivot.map((item: any) => item.service?.name).filter(Boolean).join(' + ')
+        : a.service?.name || a.notes || 'Serviço';
+
+      const totalPrice = itensPivot.length
+        ? itensPivot.reduce((acc: number, item: any) => acc + Number(item.service?.price || 0), 0)
+        : Number(a.service?.price || a.totalPrice || 0);
+
+      return {
+        id: String(a.id),
+        clienteNome: a.clientName || 'Cliente',
+        clienteTelefone: a.clientPhone || '',
+        servicoNome: nomesServicos,
+        barbeiroId: a.barberId || '1',
+        data: isoDate,
+        date: isoDate,
+        horario: horaStr,
+        status: a.status || 'CONFIRMED',
+        duracaoTotal: duracaoMin,
+        duration: duracaoMin,
+        valorTotal: totalPrice,
+        totalPrice,
+      };
+    });
+  } catch {
+    doBanco = [];
+  }
+
+  const locais = lerBackupLocal();
+  const idsBanco = new Set(doBanco.map((x) => x.id));
+  const apenasLocais = locais.filter((x) => !idsBanco.has(String(x.id)));
+  return [...doBanco, ...apenasLocais];
+}
+
+async function listarAgendamentos(req: Request, res: Response) {
+  const { data } = req.query as Record<string, string>;
+  const todos = await obterTodosAgendamentosUnificados();
+  return res.json(todos.filter((item) => !data || item.data === data));
+}
+
+app.get('/api/agendamentos', listarAgendamentos);
+app.get('/agendamentos', listarAgendamentos);
+
+async function criarAgendamento(req: Request, res: Response) {
   try {
-    const { barberId, serviceId, clientName, clientPhone, date, time } = req.body;
+    const {
+      clienteNome,
+      clienteTelefone,
+      servicoId,
+      servicoIds,
+      servicoNome,
+      data,
+      horario,
+      duracaoTotal,
+      valorTotal,
+    } = req.body;
 
-    if (!barberId || !serviceId || !clientName || !clientPhone || !date || !time) {
-      return res.status(400).json({ 
-        error: 'Preencha todos os campos: barberId, serviceId, clientName, clientPhone, date e time.' 
-      });
+    if (!data || !horario) {
+      return res.status(400).json({ error: 'Data e horário são obrigatórios.' });
     }
 
-    const service = await prisma.service.findUnique({
-      where: { id: String(serviceId) },
+    const duracaoFinal = Number(duracaoTotal) || 30;
+    const precoFinal = Number(valorTotal) || 0;
+    const iniNovo = horaParaMinutos(horario);
+    const fimNovo = iniNovo + duracaoFinal;
+
+    // Verifica conflito na agenda unificada (banco + local)
+    const existentes = await obterTodosAgendamentosUnificados();
+    const conflito = existentes.some((a) => {
+      if (a.status === 'CANCELADO' || a.data !== data) return false;
+      const iniEx = horaParaMinutos(a.horario);
+      const fimEx = iniEx + (Number(a.duracaoTotal) || 30);
+      return iniNovo < fimEx && fimNovo > iniEx;
     });
 
-    if (!service) {
-      return res.status(404).json({ error: 'Serviço não encontrado.' });
+    if (conflito) {
+      return res.status(409).json({ error: 'Este horário já está agendado! Escolha outro.' });
     }
 
-    const durationMinutes = (service as any)?.durationInMinutes ?? (service as any)?.duration ?? 30;
-    const startTime = new Date(`${date}T${time}:00.000Z`);
-    const endTime = new Date(startTime.getTime() + durationMinutes * 60 * 1000);
+    let idGerado = `ag-${Date.now()}`;
 
-    const appointment = await prisma.appointment.create({
-      data: {
-        userId: String(barberId),
-        serviceId: String(serviceId),
-        clientName: String(clientName),
-        clientPhone: String(clientPhone),
-        startTime,
-        endTime,
-      },
-    });
+    // Tenta gravar no Prisma/Neon
+    try {
+      await garantirCatalogoNoBanco();
+      const barbeiro = await db.user.findFirst();
+      const ids: string[] = Array.isArray(servicoIds) && servicoIds.length
+        ? servicoIds
+        : servicoId
+        ? [servicoId]
+        : [];
+      const servicosDb: any[] = ids.length
+        ? await db.service.findMany({ where: { id: { in: ids } } })
+        : [];
+      const primeiroServico = servicosDb[0] || (await db.service.findFirst());
+      const shop = db.shop ? await db.shop.findFirst() : null;
 
-    return res.status(201).json({
-      message: 'Agendamento realizado com sucesso!',
-      appointment,
-    });
-  } catch (error) {
-    console.error('Erro ao criar agendamento:', error);
-    return res.status(500).json({ error: 'Erro interno ao salvar o agendamento.' });
+      const startTime = new Date(`${data}T${horario}:00.000Z`);
+      const endTime = new Date(startTime.getTime() + duracaoFinal * 60000);
+
+      if (barbeiro) {
+        const dadosPrisma: any = {
+          clientName: clienteNome || 'Cliente',
+          clientPhone: clienteTelefone || '',
+          startTime,
+          endTime,
+          status: 'CONFIRMED',
+          barberId: barbeiro.id,
+        };
+        if (shop) dadosPrisma.shopId = shop.id;
+        if (primeiroServico) dadosPrisma.serviceId = primeiroServico.id;
+
+        const criado = await db.appointment.create({ data: dadosPrisma });
+        idGerado = String(criado.id);
+
+        if (db.appointmentService && servicosDb.length > 0) {
+          try {
+            await db.appointmentService.createMany({
+              data: servicosDb.map((s: any) => ({
+                appointmentId: criado.id,
+                serviceId: s.id,
+              })),
+            });
+          } catch (_) {}
+        }
+      }
+    } catch (errPrisma) {
+      console.warn('Gravado no backup local sincronizado:', errPrisma);
+    }
+
+    // Garante gravação imediata no arquivo local sincronizado
+    const registro = {
+      id: idGerado,
+      clienteNome: clienteNome || 'Cliente',
+      clienteTelefone: clienteTelefone || '',
+      servicoNome: servicoNome || 'Serviço',
+      barbeiroId: '1',
+      data,
+      date: data,
+      horario,
+      status: 'CONFIRMED',
+      duracaoTotal: duracaoFinal,
+      duration: duracaoFinal,
+      valorTotal: precoFinal,
+      totalPrice: precoFinal,
+    };
+
+    const backupAtual = lerBackupLocal();
+    backupAtual.push(registro);
+    salvarBackupLocal(backupAtual);
+
+    return res.status(201).json(registro);
+  } catch (error: any) {
+    console.error('Erro ao agendar:', error);
+    return res.status(500).json({ error: error?.message || 'Erro ao agendar' });
   }
-});
+}
 
-// 4. ROTA PATCH /appointments/:id/cancel - Cancelar um agendamento
-app.patch('/appointments/:id/cancel', async (req: Request, res: Response) => {
+app.post('/api/agendamentos', criarAgendamento);
+app.post('/agendamentos', criarAgendamento);
+
+async function cancelarAgendamento(req: Request, res: Response) {
+  const { id } = req.params;
   try {
-    const { id } = req.params;
-
-    const existingAppointment = await prisma.appointment.findUnique({
-      where: { id },
-    });
-
-    if (!existingAppointment) {
-      return res.status(404).json({ error: 'Agendamento não encontrado.' });
+    if (db.appointmentService) {
+      try {
+        await db.appointmentService.deleteMany({ where: { appointmentId: id } });
+      } catch (_) {}
     }
+    await db.appointment.delete({ where: { id } });
+  } catch (_) {}
 
-    const updatedAppointment = await prisma.appointment.update({
-      where: { id },
-      data: {
-        status: 'CANCELLED',
-      },
-    });
+  const backupAtual = lerBackupLocal().filter((x) => String(x.id) !== String(id));
+  salvarBackupLocal(backupAtual);
+  return res.json({ ok: true });
+}
 
-    return res.json({
-      message: 'Agendamento cancelado com sucesso!',
-      appointment: updatedAppointment,
-    });
-  } catch (error) {
-    console.error('Erro ao cancelar agendamento:', error);
-    return res.status(500).json({ error: 'Erro interno ao cancelar agendamento.' });
-  }
+app.delete('/api/agendamentos/:id', cancelarAgendamento);
+app.delete('/agendamentos/:id', cancelarAgendamento);
+
+app.get('/availability', async (req: Request, res: Response) => {
+  const { date, duration } = req.query as Record<string, string>;
+  const durMin = Number(duration) || 30;
+  const base = [
+    '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
+    '13:00', '13:30', '14:00', '14:30', '15:00', '15:30',
+    '16:00', '16:30', '17:00', '17:30', '18:00', '18:30',
+  ];
+  if (!date) return res.json(base);
+
+  const todos = await obterTodosAgendamentosUnificados();
+  const doDia = todos.filter((a) => a.status !== 'CANCELADO' && a.data === date);
+
+  const livres = base.filter((h) => {
+    const s = horaParaMinutos(h);
+    const e = s + durMin;
+    return (
+      e <= horaParaMinutos('19:00') &&
+      !doDia.some((oc) => {
+        const ini = horaParaMinutos(oc.horario);
+        const fim = ini + (Number(oc.duracaoTotal) || 30);
+        return s < fim && e > ini;
+      })
+    );
+  });
+
+  return res.json(livres);
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Servidor rodando com sucesso na porta ${PORT}`);
+app.get('/', (_req: Request, res: Response) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
+});
+
+app.get('/admin', (_req: Request, res: Response) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'admin.html'));
+});
+
+const PORT = Number(process.env.PORT) || 3000;
+
+garantirCatalogoNoBanco().finally(() => {
+  app.listen(PORT, () => {
+    console.log(`Servidor rodando com sucesso na porta ${PORT}`);
+  });
 });
