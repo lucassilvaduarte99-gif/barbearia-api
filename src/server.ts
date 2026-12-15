@@ -1,23 +1,17 @@
 import express, { Request, Response } from 'express';
-
+import cors from 'cors';
 import path from 'path';
 import fs from 'fs';
-
+import dotenv from 'dotenv';
 import { PrismaClient } from '@prisma/client';
 
-
+dotenv.config();
 
 const app = express();
 const prisma = new PrismaClient();
 const db = prisma as any;
 
-app.use((req: Request, res: Response, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
-  res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
-  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  if (req.method === 'OPTIONS') return res.sendStatus(200);
-  next();
-});
+app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
