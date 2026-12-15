@@ -6,7 +6,7 @@
   <title>BarberPro — Agendamento Online</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -27,92 +27,245 @@
   </script>
   <style>
     body { background-color: #121212; color: #F4F4F5; -webkit-tap-highlight-color: transparent; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="min-h-screen pb-32 antialiased selection:bg-gold selection:text-black">
+<body class="min-h-screen pb-28 antialiased selection:bg-gold selection:text-black">
 
-  <!-- Cabeçalho Compacto -->
-  <header class="sticky top-0 z-30 bg-bgBase/90 backdrop-blur-md border-b border-white/5">
-    <div class="max-w-lg mx-auto px-4 py-3.5 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-bgCard border border-gold/30 flex items-center justify-center text-gold font-extrabold text-lg shadow-inner">
-          B
+  <!-- Cabeçalho Único Adaptativo (Tela 0 = Capa | Telas 1..3 = Fluxo de Agendamento) -->
+  <header class="sticky top-0 z-30 bg-bgBase/95 backdrop-blur-md border-b border-white/5">
+    <div class="max-w-lg mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <!-- Botão Voltar (aparece nas Telas 1, 2 e 3) -->
+        <button type="button" id="btn-voltar-etapa" onclick="voltarEtapa()"
+          class="hidden w-9 h-9 shrink-0 rounded-xl bg-bgCard border border-white/10 hover:border-gold text-gold font-bold flex items-center justify-center transition">
+          &larr;
+        </button>
+
+        <!-- Marca BarberPro (aparece na Capa - Tela 0) -->
+        <div id="marca-capa" class="flex items-center gap-2.5">
+          <div class="w-9 h-9 shrink-0 rounded-xl bg-gold/10 border border-gold/40 flex items-center justify-center text-gold font-black text-base">
+            B
+          </div>
+          <span class="font-black tracking-tight text-lg text-white">BARBER<span class="text-gold">PRO</span></span>
         </div>
-        <div>
-          <p class="text-[11px] uppercase tracking-widest text-zinc-400 font-medium">Bem-vindo à</p>
-          <h1 id="shop-name" class="text-base font-bold text-white leading-tight">BarberPro Studio</h1>
+
+        <!-- Título do Passo (aparece nas Telas 1, 2 e 3) -->
+        <div id="titulo-etapa-box" class="hidden truncate">
+          <p id="header-subtitulo" class="text-[10px] uppercase tracking-widest text-gold font-semibold">Passo 1 de 3</p>
+          <h1 id="header-titulo" class="text-sm font-bold text-white truncate">Escolha o Serviço</h1>
         </div>
       </div>
-      <a href="/admin.html" class="text-xs font-medium text-zinc-400 hover:text-gold transition px-3 py-1.5 rounded-lg bg-bgCard border border-white/5">
-        Painel
-      </a>
+
+      <div class="flex items-center shrink-0">
+        <button type="button" onclick="abrirHistoricoCliente()"
+          class="text-xs font-semibold text-gold hover:text-black hover:bg-gold transition px-3.5 py-1.5 rounded-full bg-gold/10 border border-gold/35">
+          Meus Agendamentos
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de Progresso (oculta na Capa, visível nos 3 passos) -->
+    <div id="barra-progresso-box" class="hidden max-w-lg mx-auto px-4 pb-2.5">
+      <div class="grid grid-cols-3 gap-1.5">
+        <div id="prog-1" class="h-1 rounded-full bg-gold transition-all"></div>
+        <div id="prog-2" class="h-1 rounded-full bg-white/10 transition-all"></div>
+        <div id="prog-3" class="h-1 rounded-full bg-white/10 transition-all"></div>
+      </div>
     </div>
   </header>
 
-  <main class="max-w-lg mx-auto px-4 pt-4 space-y-6">
+  <main class="max-w-lg mx-auto px-4 pt-5">
 
-    <!-- Banner de Destaque (Combos / Planos) -->
-    <section class="relative overflow-hidden rounded-xl bg-gradient-to-r from-[#1E1B13] via-[#241F14] to-bgCard border border-gold/25 p-4">
-      <div class="relative z-10 flex items-center justify-between gap-3">
-        <div>
-          <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-gold/15 text-gold mb-1.5">
-            Combo Mais Pedido
-          </span>
-          <h2 class="text-sm font-bold text-white">Corte + Barba Terapia</h2>
-          <p class="text-xs text-zinc-400 mt-0.5">Toalha quente + acabamento na navalha em 50 min.</p>
+    <!-- ==================== TELA 0: CAPA ESTILO STREAMING ==================== -->
+    <section id="tela-0" class="space-y-5">
+      <!-- Título e Subtítulo -->
+      <div class="space-y-1">
+        <h1 class="text-2xl font-extrabold tracking-tight text-white">
+          Serviços <span class="text-gold">&amp; Produtos</span>
+        </h1>
+       
+      </div>
+
+      <!-- Grade 2x2 de Cards Estilo Streaming -->
+      <div class="grid grid-cols-2 gap-3.5">
+
+        <!-- CARD 1: AGENDAR HORÁRIO (Destaque Dourado) -->
+        <div onclick="irParaTela(1)"
+          class="group cursor-pointer relative h-64 rounded-2xl overflow-hidden border-2 border-gold shadow-lg shadow-gold/10 bg-bgCard flex flex-col justify-between p-3.5 active:scale-[0.98] transition">
+          <img src="https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=600&q=80"
+            alt="Agendar Horário"
+            class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition duration-500 opacity-75" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/30"></div>
+
+          <div class="relative z-10">
+            <span class="text-xs font-black uppercase tracking-wider text-white drop-shadow">AGENDAR<br>HORÁRIO</span>
+          </div>
+
+          <div class="relative z-10 space-y-2 text-center">
+            <div class="w-full py-2 rounded-xl bg-gold group-hover:bg-goldHover text-black font-extrabold text-xs shadow-md transition">
+              Agendar Agora &rarr;
+            </div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[9px] font-extrabold tracking-wider uppercase">
+              DISPONÍVEL
+            </span>
+          </div>
         </div>
-        <button type="button" onclick="selecionarComboDestaque()" class="shrink-0 text-xs font-bold bg-gold hover:bg-goldHover text-black px-3.5 py-2 rounded-lg transition active:scale-95">
-          Escolher
+
+        <!-- CARD 2: PRODUTOS DO BARBEIRO -->
+        <div onclick="abrirVitrineCategoria('produtos')"
+          class="group cursor-pointer relative h-64 rounded-2xl overflow-hidden border border-white/10 hover:border-gold/50 bg-bgCard flex flex-col justify-between p-3.5 active:scale-[0.98] transition">
+          <img src="https://images.unsplash.com/photo-1621607512214-68297480165e?auto=format&fit=crop&w=600&q=80"
+            alt="Produtos do Barbeiro"
+            class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition duration-500 opacity-75" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/35"></div>
+
+          <div class="relative z-10">
+            <span class="text-xs font-black uppercase tracking-wider text-white drop-shadow">PRODUTOS DO<br>BARBEIRO</span>
+          </div>
+
+          <div class="relative z-10">
+            <div class="w-full py-2 rounded-xl bg-gold group-hover:bg-goldHover text-black font-extrabold text-xs text-center shadow-md transition">
+              Ver Catálogo &rarr;
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 3: BARBA -->
+        <div onclick="abrirVitrineCategoria('barba')"
+          class="group cursor-pointer relative h-64 rounded-2xl overflow-hidden border border-white/10 hover:border-gold/50 bg-bgCard flex flex-col justify-between p-3.5 active:scale-[0.98] transition">
+          <img src="https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=600&q=80"
+            alt="Barba"
+            class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition duration-500 opacity-75" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/35"></div>
+
+          <div class="relative z-10">
+            <span class="text-xs font-black uppercase tracking-wider text-white drop-shadow">BARBA</span>
+          </div>
+
+          <div class="relative z-10">
+            <div class="w-full py-2 rounded-xl bg-gold group-hover:bg-goldHover text-black font-extrabold text-xs text-center shadow-md transition">
+              Ver Barba &rarr;
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 4: CORTES -->
+        <div onclick="abrirVitrineCategoria('cortes')"
+          class="group cursor-pointer relative h-64 rounded-2xl overflow-hidden border border-white/10 hover:border-gold/50 bg-bgCard flex flex-col justify-between p-3.5 active:scale-[0.98] transition">
+          <img src="https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=600&q=80"
+            alt="Cortes"
+            class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition duration-500 opacity-75" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/35"></div>
+
+          <div class="relative z-10">
+            <span class="text-xs font-black uppercase tracking-wider text-white drop-shadow">CORTES</span>
+          </div>
+
+          <div class="relative z-10">
+            <div class="w-full py-2 rounded-xl bg-gold group-hover:bg-goldHover text-black font-extrabold text-xs text-center shadow-md transition">
+              Ver Cortes &rarr;
+            </div>
+          </div>
+        </div>
+
+      
+    </section>
+
+    <!-- ==================== TELA 1: SOMENTE SERVIÇOS (SELEÇÃO ÚNICA) ==================== -->
+    <section id="tela-1" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <p class="text-xs text-zinc-400">Escolha o serviço desejado para continuar:</p>
+      </div>
+
+      <div id="lista-servicos" class="space-y-3">
+        <div class="animate-pulse h-20 rounded-xl bg-bgCard"></div>
+        <div class="animate-pulse h-20 rounded-xl bg-bgCard"></div>
+        <div class="animate-pulse h-20 rounded-xl bg-bgCard"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TELA 2: SOMENTE DATA E HORÁRIO ==================== -->
+    <section id="tela-2" class="hidden space-y-4">
+      <div class="bg-bgCard border border-white/10 rounded-xl p-3 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[10px] uppercase tracking-wider text-zinc-400">Serviço selecionado</p>
+          <p id="resumo-topo-servicos" class="text-xs font-bold text-white truncate">-</p>
+        </div>
+        <button type="button" onclick="irParaTela(1)" class="shrink-0 text-xs font-semibold text-gold hover:underline">
+          Alterar
         </button>
       </div>
+
+      <div id="aviso-pulo-dia" class="hidden rounded-xl bg-gold/10 border border-gold/25 px-3.5 py-2.5 text-xs text-gold">
+        Hoje sem vagas disponíveis — exibindo o próximo dia livre.
+      </div>
+
+      <div class="bg-bgCard border border-white/10 rounded-xl p-2.5 flex items-center justify-between">
+        <button type="button" id="btn-dia-anterior" onclick="mudarDia(-1)"
+          class="w-10 h-10 rounded-lg bg-bgBase hover:bg-bgElevated disabled:opacity-30 text-gold text-lg font-bold flex items-center justify-center transition">
+          &lsaquo;
+        </button>
+        <div class="text-center">
+          <p id="label-data-principal" class="text-sm font-bold text-white capitalize">Carregando...</p>
+          <p id="label-data-sub" class="text-[11px] text-zinc-400"></p>
+        </div>
+        <button type="button" id="btn-dia-proximo" onclick="mudarDia(1)"
+          class="w-10 h-10 rounded-lg bg-bgBase hover:bg-bgElevated disabled:opacity-30 text-gold text-lg font-bold flex items-center justify-center transition">
+          &rsaquo;
+        </button>
+      </div>
+
+      <!-- Horários Livres Divididos por Período -->
+      <div id="grade-horarios" class="space-y-4 pt-1"></div>
     </section>
 
-    <!-- Carrossel Horizontal de Profissionais (Ocultado automaticamente se houver apenas 1 barbeiro) -->
-    <section id="sec-barbeiros" class="hidden space-y-2.5">
-      <div class="flex items-center justify-between">
-        <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">1. Escolha o Profissional</h3>
-        <span id="barbeiro-selecionado-label" class="text-xs text-gold font-medium"></span>
-      </div>
-      <div id="lista-barbeiros" class="flex gap-3 overflow-x-auto no-scrollbar pb-1">
-        <!-- Preenchido via JS -->
-      </div>
-    </section>
-
-    <!-- Seleção Múltipla de Serviços -->
-    <section class="space-y-2.5">
-      <div class="flex items-center justify-between">
-        <h3 id="titulo-servicos" class="text-xs font-semibold uppercase tracking-wider text-zinc-400">1. Selecione os Serviços</h3>
-        <span class="text-[11px] text-zinc-500">Pode marcar mais de um</span>
-      </div>
-      <div id="lista-servicos" class="space-y-2.5">
-        <div class="animate-pulse h-20 rounded-xl bg-bgCard"></div>
-        <div class="animate-pulse h-20 rounded-xl bg-bgCard"></div>
-      </div>
-    </section>
-
-    <!-- Calendário Horizontal + Grade Dinâmica de Horários -->
-    <section class="space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 id="titulo-data" class="text-xs font-semibold uppercase tracking-wider text-zinc-400">2. Data e Horário</h3>
-        <span id="duracao-aviso" class="text-[11px] text-zinc-400"></span>
+    <!-- ==================== TELA 3: RESUMO E CONFIRMAÇÃO ==================== -->
+    <section id="tela-3" class="hidden space-y-5">
+      <div class="bg-bgCard border border-gold/25 rounded-xl p-4 space-y-3 text-xs">
+        <div class="flex items-center justify-between border-b border-white/5 pb-2.5">
+          <span class="font-bold text-sm text-white">Resumo do Agendamento</span>
+          <button type="button" onclick="irParaTela(2)" class="text-gold font-semibold hover:underline">Trocar horário</button>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-zinc-400">Serviço</span>
+          <span id="conf-servicos" class="font-semibold text-white text-right max-w-[65%]">-</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-zinc-400">Data e Horário</span>
+          <span id="conf-data-hora" class="font-semibold text-gold">-</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-zinc-400">Duração Estimada</span>
+          <span id="conf-duracao" class="font-medium text-zinc-200">0 min</span>
+        </div>
+        <div class="flex justify-between pt-2.5 border-t border-white/5 text-base">
+          <span class="text-zinc-300 font-semibold">Valor Total</span>
+          <span id="conf-valor" class="font-extrabold text-gold">R$ 0,00</span>
+        </div>
       </div>
 
-      <!-- Dias da Semana Horizontal -->
-      <div id="calendario-horizontal" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-        <!-- Preenchido via JS -->
-      </div>
+      <form id="form-agendamento" onsubmit="confirmarAgendamento(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-zinc-400 mb-1.5">Seu Nome Completo</label>
+          <input type="text" id="cliente-nome" required placeholder="Ex: Lucas Silva"
+            class="w-full bg-bgCard border border-white/10 focus:border-gold rounded-xl px-4 py-3 text-sm text-white outline-none transition" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-zinc-400 mb-1.5">Seu WhatsApp (salva seu histórico)</label>
+          <input type="tel" id="cliente-telefone" required placeholder="(16) 99999-9999" oninput="aplicarMascaraTelefone(this)"
+            class="w-full bg-bgCard border border-white/10 focus:border-gold rounded-xl px-4 py-3 text-sm text-white outline-none transition" />
+        </div>
 
-      <!-- Grade de Horários -->
-      <div id="grade-horarios" class="grid grid-cols-4 gap-2 pt-1">
-        <!-- Preenchido via JS -->
-      </div>
+        <button type="submit" id="btn-submit-agendamento"
+          class="w-full py-3.5 rounded-xl font-bold text-sm bg-gold hover:bg-goldHover text-black transition active:scale-[0.99] shadow-lg shadow-gold/10 mt-2">
+          Confirmar Agendamento
+        </button>
+      </form>
     </section>
 
   </main>
 
-  <!-- Barra Inferior Fixa (Resumo Instantâneo) -->
+  <!-- Barra Inferior Fixa (somente Telas 1 e 2) -->
   <div id="barra-inferior" class="fixed bottom-0 inset-x-0 z-30 bg-bgCard/95 backdrop-blur-md border-t border-white/10 transition-transform duration-300 translate-y-full">
     <div class="max-w-lg mx-auto px-4 py-3.5 flex items-center justify-between gap-4">
       <div>
@@ -120,61 +273,55 @@
           <span id="resumo-preco" class="text-lg font-extrabold text-white">R$ 0,00</span>
           <span id="resumo-tempo" class="text-xs font-medium px-2 py-0.5 rounded-md bg-white/5 text-zinc-300">0 min</span>
         </div>
-        <p id="resumo-detalhe" class="text-xs text-zinc-400 truncate max-w-[200px]">Selecione um horário</p>
+        <p id="resumo-detalhe" class="text-xs text-zinc-400 truncate max-w-[210px]">Serviço selecionado</p>
       </div>
-      <button type="button" id="btn-abrir-confirmacao" onclick="abrirModalConfirmacao()" disabled
-        class="px-5 py-3 rounded-xl font-bold text-sm bg-gold text-black hover:bg-goldHover disabled:opacity-40 disabled:pointer-events-none transition active:scale-95">
-        Continuar
+      <button type="button" id="btn-proximo-passo" onclick="avancarEtapa()"
+        class="px-6 py-3 rounded-xl font-bold text-sm bg-gold text-black hover:bg-goldHover disabled:opacity-40 disabled:pointer-events-none transition active:scale-95">
+        Próximo &rarr;
       </button>
     </div>
   </div>
 
-  <!-- Modal / Drawer de Confirmação Rápida -->
-  <div id="modal-confirmacao" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
-    <div class="w-full max-w-lg bg-bgCard border-t sm:border border-white/10 rounded-t-2xl sm:rounded-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-white/5 pb-3">
-        <h3 class="text-base font-bold text-white">Confirmar Agendamento</h3>
-        <button type="button" onclick="fecharModalConfirmacao()" class="text-zinc-400 hover:text-white p-1 text-lg leading-none">&times;</button>
+  <!-- Modal: Vitrine de Produtos / Barba / Cortes -->
+  <div id="modal-vitrine" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+    <div class="w-full max-w-lg max-h-[85vh] flex flex-col bg-bgCard border-t sm:border border-white/10 rounded-t-2xl sm:rounded-2xl overflow-hidden">
+      <div class="p-4 border-b border-white/5 flex items-center justify-between shrink-0">
+        <div>
+          <h3 id="vitrine-titulo" class="text-base font-bold text-white">Catálogo</h3>
+          <p id="vitrine-subtitulo" class="text-[11px] text-zinc-400">Selecione uma opção</p>
+        </div>
+        <button type="button" onclick="fecharVitrineCategoria()" class="text-zinc-400 hover:text-white p-1 text-xl leading-none">&times;</button>
+      </div>
+      <div id="vitrine-conteudo" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Meus Agendamentos -->
+  <div id="modal-historico" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+    <div class="w-full max-w-lg max-h-[88vh] flex flex-col bg-bgCard border-t sm:border border-white/10 rounded-t-2xl sm:rounded-2xl overflow-hidden">
+      <div class="p-4 border-b border-white/5 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base font-bold text-white">Meus Agendamentos</h3>
+          <p class="text-[11px] text-zinc-400">Consulte seus horários e histórico pelo WhatsApp</p>
+        </div>
+        <button type="button" onclick="fecharHistoricoCliente()" class="text-zinc-400 hover:text-white p-1 text-xl leading-none">&times;</button>
       </div>
 
-      <!-- Resumo do Pedido -->
-      <div class="bg-bgBase rounded-xl p-3.5 space-y-2 border border-white/5 text-xs">
-        <div class="flex justify-between">
-          <span class="text-zinc-400">Profissional</span>
-          <span id="conf-barbeiro" class="font-semibold text-white">Barbeiro Principal</span>
-        </div>
-        <div class="flex justify-between">
-          <span class="text-zinc-400">Serviços</span>
-          <span id="conf-servicos" class="font-semibold text-white text-right max-w-[60%]">-</span>
-        </div>
-        <div class="flex justify-between">
-          <span class="text-zinc-400">Data e Hora</span>
-          <span id="conf-data-hora" class="font-semibold text-gold">-</span>
-        </div>
-        <div class="flex justify-between pt-2 border-t border-white/5 text-sm">
-          <span class="text-zinc-300 font-medium">Total (<span id="conf-duracao">0 min</span>)</span>
-          <span id="conf-valor" class="font-extrabold text-white">R$ 0,00</span>
-        </div>
+      <div class="p-4 bg-bgBase/60 border-b border-white/5 shrink-0">
+        <form onsubmit="buscarHistoricoPorTelefone(event)" class="flex gap-2">
+          <input type="tel" id="busca-telefone" required placeholder="Digite seu WhatsApp: (16) 99999-9999"
+            oninput="aplicarMascaraTelefone(this)"
+            class="flex-1 bg-bgBase border border-white/10 focus:border-gold rounded-xl px-3.5 py-2.5 text-xs text-white outline-none" />
+          <button type="submit"
+            class="px-4 py-2.5 rounded-xl bg-gold hover:bg-goldHover text-black font-bold text-xs transition shrink-0">
+            Buscar
+          </button>
+        </form>
       </div>
 
-      <!-- Cadastro Mínimo (2 campos) -->
-      <form id="form-agendamento" onsubmit="confirmarAgendamento(event)" class="space-y-3">
-        <div>
-          <label class="block text-xs font-medium text-zinc-400 mb-1">Seu Nome</label>
-          <input type="text" id="cliente-nome" required placeholder="Ex: Lucas Silva"
-            class="w-full bg-bgBase border border-white/10 focus:border-gold rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-zinc-400 mb-1">WhatsApp (para lembrete)</label>
-          <input type="tel" id="cliente-telefone" required placeholder="(16) 99999-9999"
-            class="w-full bg-bgBase border border-white/10 focus:border-gold rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition" />
-        </div>
-
-        <button type="submit" id="btn-submit-agendamento"
-          class="w-full py-3.5 rounded-xl font-bold text-sm bg-gold hover:bg-goldHover text-black transition active:scale-[0.99] shadow-lg shadow-gold/10">
-          Confirmar Agendamento
-        </button>
-      </form>
+      <div id="conteudo-historico" class="p-4 overflow-y-auto space-y-4 text-xs">
+        <p class="text-center text-zinc-400 py-6">Informe seu número de WhatsApp acima para ver seus agendamentos.</p>
+      </div>
     </div>
   </div>
 
@@ -193,21 +340,31 @@
           class="block w-full py-3 rounded-xl font-bold text-sm bg-emerald-500 hover:bg-emerald-400 text-black transition">
           Enviar Comprovante no WhatsApp
         </a>
-        <button type="button" onclick="location.reload()" class="block w-full py-2.5 rounded-xl font-medium text-xs text-zinc-400 hover:text-white">
-          Fazer outro agendamento
+        <button type="button" onclick="location.reload()"
+          class="block w-full py-2.5 rounded-xl font-medium text-xs text-zinc-400 hover:text-white transition">
+          Concluir
         </button>
       </div>
     </div>
   </div>
 
   <script>
+    let etapaAtual = 0; // 0 = Capa | 1 = Serviços | 2 = Data/Hora | 3 = Confirmação
     let servicos = [];
-    let barbeiros = [];
-    let servicosSelecionados = new Set();
-    let barbeiroSelecionado = null;
-    let dataSelecionada = '';
+    let barbeiroUnico = null;
+    let servicoSelecionadoId = '';
+    let diasDisponiveis = [];
+    let indiceDiaAtual = 0;
     let horarioSelecionado = '';
-    let horariosOcupados = [];
+    let todosAgendamentosCache = [];
+
+    const PRODUTOS_BARBEIRO = [
+      { nome: 'Pomada Modeladora Matte', desc: 'Fixação forte e efeito seco natural (120g)', preco: 45 },
+      { nome: 'Óleo Hidratante para Barba', desc: 'Maciez, brilho controlado e alinhamento dos fios (30ml)', preco: 40 },
+      { nome: 'Balm Pós-Barba Refrescante', desc: 'Acalma a pele e hidrata após a navalha (100ml)', preco: 38 },
+      { nome: 'Shampoo Mentolado Cabelo & Barba', desc: 'Limpeza profunda com sensação refrescante (250ml)', preco: 42 },
+      { nome: 'Minoxidil Capilar & Barba 5%', desc: 'Fortalecimento e preenchimento de falhas (60ml)', preco: 65 }
+    ];
 
     const HORARIOS_BASE = [
       '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
@@ -224,9 +381,24 @@
       return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
 
+    function somenteNumeros(str) {
+      return String(str || '').replace(/\D/g, '');
+    }
+
+    function aplicarMascaraTelefone(input) {
+      let v = input.value.replace(/\D/g, '').slice(0, 11);
+      if (v.length > 6) {
+        input.value = `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
+      } else if (v.length > 2) {
+        input.value = `(${v.slice(0, 2)}) ${v.slice(2)}`;
+      } else if (v.length > 0) {
+        input.value = `(${v}`;
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', async () => {
       carregarDadosSalvosCliente();
-      renderizarCalendarioHorizontal();
+      gerarProximosDias(21);
       await carregarDadosIniciais();
     });
 
@@ -234,7 +406,167 @@
       const nome = localStorage.getItem('barber_cliente_nome');
       const tel = localStorage.getItem('barber_cliente_tel');
       if (nome) document.getElementById('cliente-nome').value = nome;
-      if (tel) document.getElementById('cliente-telefone').value = tel;
+      if (tel) {
+        document.getElementById('cliente-telefone').value = tel;
+        document.getElementById('busca-telefone').value = tel;
+      }
+    }
+
+    function irParaTela(novaEtapa) {
+      etapaAtual = novaEtapa;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      document.getElementById('tela-0').classList.toggle('hidden', etapaAtual !== 0);
+      document.getElementById('tela-1').classList.toggle('hidden', etapaAtual !== 1);
+      document.getElementById('tela-2').classList.toggle('hidden', etapaAtual !== 2);
+      document.getElementById('tela-3').classList.toggle('hidden', etapaAtual !== 3);
+
+      const isCapa = etapaAtual === 0;
+      document.getElementById('marca-capa').classList.toggle('hidden', !isCapa);
+      document.getElementById('btn-voltar-etapa').classList.toggle('hidden', isCapa);
+      document.getElementById('titulo-etapa-box').classList.toggle('hidden', isCapa);
+      document.getElementById('barra-progresso-box').classList.toggle('hidden', isCapa);
+
+      if (!isCapa) {
+        const titulos = {
+          1: { sub: 'Passo 1 de 3', main: 'Escolha o Serviço' },
+          2: { sub: 'Passo 2 de 3', main: 'Escolha Data e Horário' },
+          3: { sub: 'Passo 3 de 3', main: 'Confirmar Agendamento' }
+        };
+        document.getElementById('header-subtitulo').textContent = titulos[etapaAtual].sub;
+        document.getElementById('header-titulo').textContent = titulos[etapaAtual].main;
+
+        document.getElementById('prog-1').className = `h-1 rounded-full transition-all ${etapaAtual >= 1 ? 'bg-gold' : 'bg-white/10'}`;
+        document.getElementById('prog-2').className = `h-1 rounded-full transition-all ${etapaAtual >= 2 ? 'bg-gold' : 'bg-white/10'}`;
+        document.getElementById('prog-3').className = `h-1 rounded-full transition-all ${etapaAtual >= 3 ? 'bg-gold' : 'bg-white/10'}`;
+      }
+
+      if (etapaAtual === 2) {
+        const { nome, duracao } = calcularTotais();
+        document.getElementById('resumo-topo-servicos').textContent = `${nome} (${duracao} min)`;
+        pularParaProximoDiaLivre(true);
+      }
+
+      if (etapaAtual === 3) {
+        preencherTelaConfirmacao();
+      }
+
+      atualizarBarraInferior();
+    }
+
+    function avancarEtapa() {
+      if (etapaAtual === 1 && servicoSelecionadoId) {
+        irParaTela(2);
+      } else if (etapaAtual === 2 && horarioSelecionado) {
+        irParaTela(3);
+      }
+    }
+
+    function voltarEtapa() {
+      if (etapaAtual > 0) irParaTela(etapaAtual - 1);
+    }
+
+    // --- VITRINES INTERATIVAS DOS CARDS DA CAPA (PRODUTOS / BARBA / CORTES) ---
+    function abrirVitrineCategoria(tipo) {
+      const modal = document.getElementById('modal-vitrine');
+      const tituloEl = document.getElementById('vitrine-titulo');
+      const subEl = document.getElementById('vitrine-subtitulo');
+      const box = document.getElementById('vitrine-conteudo');
+
+      if (tipo === 'produtos') {
+        tituloEl.textContent = 'Produtos do Barbeiro';
+        subEl.textContent = 'Disponíveis para compra na barbearia';
+        box.innerHTML = PRODUTOS_BARBEIRO.map(p => `
+          <div class="bg-bgBase border border-white/10 rounded-xl p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <p class="font-bold text-white text-sm">${p.nome}</p>
+              <p class="text-zinc-400 mt-0.5">${p.desc}</p>
+              <p class="text-gold font-extrabold text-sm mt-1">${formatarMoeda(p.preco)}</p>
+            </div>
+            <a href="https://wa.me/?text=${encodeURIComponent('Olá! Tenho interesse no produto: ' + p.nome)}" target="_blank"
+              class="px-3 py-2 rounded-lg bg-gold/15 text-gold hover:bg-gold hover:text-black font-bold transition shrink-0">
+              Reservar
+            </a>
+          </div>
+        `).join('');
+      } else if (tipo === 'barba') {
+        tituloEl.textContent = 'Serviços de Barba';
+        subEl.textContent = 'Toque em um serviço para agendar seu horário';
+        const listaBarba = servicos.filter(s => String(s.nome || s.name || '').toLowerCase().includes('barba'));
+        box.innerHTML = listaBarba.map(s => renderizarCardVitrineServico(s)).join('');
+      } else if (tipo === 'cortes') {
+        tituloEl.textContent = 'Cortes & Estilos';
+        subEl.textContent = 'Toque em um corte para agendar seu horário';
+        const listaCortes = servicos.filter(s => {
+          const n = String(s.nome || s.name || '').toLowerCase();
+          return n.includes('corte') || n.includes('navalhado') || n.includes('pezinho') || n.includes('nevou') || n.includes('luzes') || n.includes('alisamento') || n.includes('plástica');
+        });
+        box.innerHTML = listaCortes.map(s => renderizarCardVitrineServico(s)).join('');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function renderizarCardVitrineServico(s) {
+      const idStr = String(s.id);
+      const nome = s.nome || s.name;
+      const preco = s.preco ?? s.price ?? 0;
+      const dur = s.duracao ?? s.duration ?? 30;
+      return `
+        <div class="bg-bgBase border border-white/10 rounded-xl p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <p class="font-bold text-white text-sm">${nome}</p>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-white/5 text-zinc-400">${dur} min</span>
+            </div>
+            ${s.descricao ? `<p class="text-zinc-400 mt-0.5">${s.descricao}</p>` : ''}
+            <p class="text-gold font-extrabold text-sm mt-1">${formatarMoeda(preco)}</p>
+          </div>
+          <button type="button" onclick="escolherDaVitrineEAgendar('${idStr}')"
+            class="px-3.5 py-2 rounded-lg bg-gold hover:bg-goldHover text-black font-bold transition shrink-0">
+            Agendar
+          </button>
+        </div>
+      `;
+    }
+
+    function escolherDaVitrineEAgendar(id) {
+      servicoSelecionadoId = String(id);
+      horarioSelecionado = '';
+      fecharVitrineCategoria();
+      renderizarServicos();
+      irParaTela(2);
+    }
+
+    function fecharVitrineCategoria() {
+      const modal = document.getElementById('modal-vitrine');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function gerarProximosDias(qtd) {
+      const diasSemana = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+      const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+      const hoje = new Date();
+      diasDisponiveis = [];
+
+      for (let i = 0; i < qtd; i++) {
+        const d = new Date(hoje);
+        d.setDate(hoje.getDate() + i);
+        const ano = d.getFullYear();
+        const mes = String(d.getMonth() + 1).padStart(2, '0');
+        const dia = String(d.getDate()).padStart(2, '0');
+        const iso = `${ano}-${mes}-${dia}`;
+
+        const nomeDia = i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : diasSemana[d.getDay()];
+        diasDisponiveis.push({
+          iso,
+          labelPrincipal: `${nomeDia}, ${dia}/${mes}`,
+          labelSub: `${diasSemana[d.getDay()]} • ${dia} de ${meses[d.getMonth()]}`,
+          isDomingo: d.getDay() === 0
+        });
+      }
     }
 
     async function buscarPrimeiraRotaValida(urls) {
@@ -248,84 +580,111 @@
     }
 
     async function carregarDadosIniciais() {
-      const dataServ = await buscarPrimeiraRotaValida(['/api/servicos', '/servicos', '/api/services']);
-      const dataBarb = await buscarPrimeiraRotaValida(['/api/barbeiros', '/barbeiros', '/api/barbers']);
+      const [dataServ, dataBarb, dataAgend] = await Promise.all([
+        buscarPrimeiraRotaValida(['/api/servicos', '/servicos', '/api/services']),
+        buscarPrimeiraRotaValida(['/api/barbeiros', '/barbeiros', '/api/barbers']),
+        buscarPrimeiraRotaValida(['/api/agendamentos', '/agendamentos', '/api/appointments'])
+      ]);
 
       if (dataServ) {
         servicos = Array.isArray(dataServ) ? dataServ : (dataServ.servicos || dataServ.services || []);
       }
       if (dataBarb) {
-        barbeiros = Array.isArray(dataBarb) ? dataBarb : (dataBarb.barbeiros || dataBarb.barbers || []);
+        const listaB = Array.isArray(dataBarb) ? dataBarb : (dataBarb.barbeiros || dataBarb.barbers || []);
+        barbeiroUnico = listaB[0] || { id: '1', nome: 'Barbeiro Principal' };
+      } else {
+        barbeiroUnico = { id: '1', nome: 'Barbeiro Principal' };
       }
 
-      if (!servicos.length) {
-        servicos = [
-          { id: '1', nome: 'Corte Degradê / Social', preco: 40, duracao: 30, descricao: 'Acabamento preciso na máquina e tesoura' },
-          { id: '2', nome: 'Barba Terapia', preco: 30, duracao: 20, descricao: 'Toalha quente, óleo essencial e navalha' },
-          { id: '3', nome: 'Combo Corte + Barba', preco: 65, duracao: 50, descricao: 'Visual completo com desconto especial' },
-          { id: '4', nome: 'Sobrancelha na Navalha', preco: 15, duracao: 10, descricao: 'Alinhamento natural' }
-        ];
+      if (dataAgend) {
+        todosAgendamentosCache = Array.isArray(dataAgend) ? dataAgend : (dataAgend.agendamentos || dataAgend.appointments || []);
       }
 
-      renderizarBarbeiros();
       renderizarServicos();
-      await atualizarHorariosDisponiveis();
+      irParaTela(0);
     }
 
-    function renderizarBarbeiros() {
-      const sec = document.getElementById('sec-barbeiros');
-      const container = document.getElementById('lista-barbeiros');
+    function obterHorariosLivresNoDia(isoData, duracaoNecessaria) {
+      const diaObj = diasDisponiveis.find(d => d.iso === isoData);
+      if (diaObj && diaObj.isDomingo) return [];
 
-      if (barbeiros.length <= 1) {
-        barbeiroSelecionado = barbeiros[0] || { id: '1', nome: 'Profissional da Casa' };
-        sec.classList.add('hidden');
-        document.getElementById('titulo-servicos').textContent = '1. Selecione os Serviços';
-        document.getElementById('titulo-data').textContent = '2. Data e Horário';
-        return;
+      const fimExpediente = horaParaMinutos('19:00');
+      const agora = new Date();
+      const hojeIso = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
+      const minutosAgora = agora.getHours() * 60 + agora.getMinutes();
+
+      const ocupados = todosAgendamentosCache
+        .filter(a => a.status !== 'CANCELADO' && String(a.data || a.date || '').startsWith(isoData))
+        .map(a => {
+          const horaStr = a.horario || a.hora || (a.dataHora ? String(a.dataHora).slice(11, 16) : '00:00');
+          const ini = horaParaMinutos(horaStr);
+          const dur = Number(a.duracaoTotal || a.duracao || 30);
+          return { inicioMin: ini, fimMin: ini + dur };
+        });
+
+      return HORARIOS_BASE.filter(hora => {
+        const inicioSlot = horaParaMinutos(hora);
+        const fimSlot = inicioSlot + duracaoNecessaria;
+        const passado = isoData === hojeIso && inicioSlot <= minutosAgora + 15;
+        const estouraExpediente = fimSlot > fimExpediente;
+        const conflita = ocupados.some(oc => inicioSlot < oc.fimMin && fimSlot > oc.inicioMin);
+        return !passado && !estouraExpediente && !conflita;
+      });
+    }
+
+    function pularParaProximoDiaLivre(mostrarAviso = false) {
+      const { duracao } = calcularTotais();
+      const durNecessaria = duracao > 0 ? duracao : 30;
+      const avisoEl = document.getElementById('aviso-pulo-dia');
+
+      const livresNoAtual = obterHorariosLivresNoDia(diasDisponiveis[indiceDiaAtual].iso, durNecessaria);
+
+      if (livresNoAtual.length === 0) {
+        const proximoIdx = diasDisponiveis.findIndex((d, idx) => idx > indiceDiaAtual && obterHorariosLivresNoDia(d.iso, durNecessaria).length > 0);
+        if (proximoIdx !== -1) {
+          const pulouHoje = indiceDiaAtual === 0;
+          indiceDiaAtual = proximoIdx;
+          if (mostrarAviso && pulouHoje) {
+            avisoEl.classList.remove('hidden');
+          }
+        }
+      } else {
+        avisoEl.classList.add('hidden');
       }
 
-      sec.classList.remove('hidden');
-      document.getElementById('titulo-servicos').textContent = '2. Selecione os Serviços';
-      document.getElementById('titulo-data').textContent = '3. Data e Horário';
-
-      if (!barbeiroSelecionado) barbeiroSelecionado = barbeiros[0];
-      document.getElementById('barbeiro-selecionado-label').textContent = barbeiroSelecionado.nome;
-
-      container.innerHTML = barbeiros.map(b => {
-        const idStr = String(b.id);
-        const ativo = barbeiroSelecionado && String(barbeiroSelecionado.id) === idStr;
-        return `
-          <button type="button" onclick="selecionarBarbeiro('${idStr}')"
-            class="shrink-0 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border transition ${
-              ativo ? 'bg-bgElevated border-gold text-white' : 'bg-bgCard border-white/5 text-zinc-400 hover:border-white/15'
-            }">
-            <div class="w-8 h-8 rounded-full bg-gold/20 text-gold font-bold text-xs flex items-center justify-center">
-              ${(b.nome || 'B').charAt(0).toUpperCase()}
-            </div>
-            <span class="text-xs font-semibold whitespace-nowrap">${b.nome}</span>
-          </button>
-        `;
-      }).join('');
+      atualizarCabecalhoData();
+      renderizarGradeHorarios();
     }
 
-    function selecionarBarbeiro(id) {
-      barbeiroSelecionado = barbeiros.find(b => String(b.id) === String(id)) || barbeiros[0];
+    function mudarDia(delta) {
+      const novo = indiceDiaAtual + delta;
+      if (novo < 0 || novo >= diasDisponiveis.length) return;
+      indiceDiaAtual = novo;
       horarioSelecionado = '';
-      renderizarBarbeiros();
-      atualizarHorariosDisponiveis();
+      document.getElementById('aviso-pulo-dia').classList.add('hidden');
+      atualizarCabecalhoData();
+      renderizarGradeHorarios();
       atualizarBarraInferior();
+    }
+
+    function atualizarCabecalhoData() {
+      const dia = diasDisponiveis[indiceDiaAtual];
+      document.getElementById('label-data-principal').textContent = dia.labelPrincipal;
+      document.getElementById('label-data-sub').textContent = dia.labelSub;
+      document.getElementById('btn-dia-anterior').disabled = indiceDiaAtual === 0;
+      document.getElementById('btn-dia-proximo').disabled = indiceDiaAtual === diasDisponiveis.length - 1;
     }
 
     function renderizarServicos() {
       const container = document.getElementById('lista-servicos');
       container.innerHTML = servicos.map(s => {
         const idStr = String(s.id);
-        const selecionado = servicosSelecionados.has(idStr);
+        const selecionado = servicoSelecionadoId === idStr;
         const duracao = s.duracao || s.duracaoMinutos || s.duration || 30;
         const nome = s.nome || s.name || 'Serviço';
         const preco = s.preco ?? s.price ?? 0;
         return `
-          <div onclick="alternarServico('${idStr}')"
+          <div onclick="selecionarServicoUnico('${idStr}')"
             class="cursor-pointer select-none rounded-xl p-4 border transition flex items-center justify-between gap-3 active:scale-[0.99] ${
               selecionado
                 ? 'bg-bgElevated border-gold shadow-md shadow-gold/5'
@@ -339,7 +698,7 @@
               ${s.descricao ? `<p class="text-xs text-zinc-400 line-clamp-1">${s.descricao}</p>` : ''}
               <p class="text-sm font-extrabold text-gold pt-0.5">${formatarMoeda(preco)}</p>
             </div>
-            <div class="w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition ${
+            <div class="w-6 h-6 rounded-full border flex items-center justify-center shrink-0 transition ${
               selecionado ? 'bg-gold border-gold text-black font-bold' : 'border-zinc-600 text-transparent'
             }">
               ✓
@@ -349,157 +708,75 @@
       }).join('');
     }
 
-    function alternarServico(id) {
+    function selecionarServicoUnico(id) {
       const idStr = String(id);
-      if (servicosSelecionados.has(idStr)) {
-        servicosSelecionados.delete(idStr);
-      } else {
-        servicosSelecionados.add(idStr);
-      }
+      servicoSelecionadoId = servicoSelecionadoId === idStr ? '' : idStr;
+      horarioSelecionado = '';
       renderizarServicos();
-      renderizarGradeHorarios();
       atualizarBarraInferior();
-    }
-
-    function selecionarComboDestaque() {
-      const combo = servicos.find(s => (s.nome || s.name || '').toLowerCase().includes('combo')) || servicos[0];
-      if (combo) {
-        servicosSelecionados.clear();
-        servicosSelecionados.add(String(combo.id));
-        renderizarServicos();
-        renderizarGradeHorarios();
-        atualizarBarraInferior();
-        document.getElementById('calendario-horizontal').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
     }
 
     function calcularTotais() {
-      let preco = 0;
-      let duracao = 0;
-      const nomes = [];
-      servicos.forEach(s => {
-        if (servicosSelecionados.has(String(s.id))) {
-          preco += Number(s.preco ?? s.price ?? 0);
-          duracao += Number(s.duracao || s.duracaoMinutos || s.duration || 30);
-          nomes.push(s.nome || s.name);
-        }
-      });
-      return { preco, duracao, nomes };
-    }
-
-    function renderizarCalendarioHorizontal() {
-      const container = document.getElementById('calendario-horizontal');
-      const diasSemana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-      const hoje = new Date();
-      const itens = [];
-
-      for (let i = 0; i < 14; i++) {
-        const d = new Date(hoje);
-        d.setDate(hoje.getDate() + i);
-        const ano = d.getFullYear();
-        const mes = String(d.getMonth() + 1).padStart(2, '0');
-        const dia = String(d.getDate()).padStart(2, '0');
-        const iso = `${ano}-${mes}-${dia}`;
-
-        if (i === 0 && !dataSelecionada) dataSelecionada = iso;
-
-        const ativo = dataSelecionada === iso;
-        const labelDia = i === 0 ? 'Hoje' : diasSemana[d.getDay()];
-
-        itens.push(`
-          <button type="button" onclick="selecionarData('${iso}')"
-            class="shrink-0 w-14 py-2.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition ${
-              ativo ? 'bg-gold border-gold text-black font-bold' : 'bg-bgCard border-white/5 text-zinc-300 hover:border-white/15'
-            }">
-            <span class="text-[10px] uppercase ${ativo ? 'text-black/80' : 'text-zinc-400'}">${labelDia}</span>
-            <span class="text-base font-extrabold">${dia}</span>
-          </button>
-        `);
-      }
-      container.innerHTML = itens.join('');
-    }
-
-    async function selecionarData(iso) {
-      dataSelecionada = iso;
-      horarioSelecionado = '';
-      renderizarCalendarioHorizontal();
-      await atualizarHorariosDisponiveis();
-      atualizarBarraInferior();
-    }
-
-    async function atualizarHorariosDisponiveis() {
-      horariosOcupados = [];
-      const query = new URLSearchParams({ data: dataSelecionada });
-      if (barbeiroSelecionado?.id) query.append('barbeiroId', barbeiroSelecionado.id);
-
-      const dados = await buscarPrimeiraRotaValida([
-        `/api/agendamentos?${query.toString()}`,
-        `/agendamentos?${query.toString()}`,
-        `/api/appointments?${query.toString()}`
-      ]);
-
-      if (dados) {
-        const agendamentos = Array.isArray(dados) ? dados : (dados.agendamentos || dados.appointments || []);
-        horariosOcupados = agendamentos
-          .filter(a => a.status !== 'CANCELADO' && (!dataSelecionada || String(a.data || a.date || '').startsWith(dataSelecionada)))
-          .map(a => {
-            const horaStr = a.horario || a.hora || (a.dataHora ? String(a.dataHora).slice(11, 16) : '00:00');
-            const ini = horaParaMinutos(horaStr);
-            const dur = Number(a.duracaoTotal || a.duracao || 30);
-            return { inicioMin: ini, fimMin: ini + dur };
-          });
-      }
-      renderizarGradeHorarios();
+      const srv = servicos.find(s => String(s.id) === servicoSelecionadoId);
+      if (!srv) return { preco: 0, duracao: 0, nome: '' };
+      return {
+        preco: Number(srv.preco ?? srv.price ?? 0),
+        duracao: Number(srv.duracao || srv.duracaoMinutos || srv.duration || 30),
+        nome: srv.nome || srv.name || 'Serviço'
+      };
     }
 
     function renderizarGradeHorarios() {
       const container = document.getElementById('grade-horarios');
+      const diaAtual = diasDisponiveis[indiceDiaAtual];
       const { duracao } = calcularTotais();
-      const duracaoNecessaria = duracao > 0 ? duracao : 30;
-      const fimExpediente = horaParaMinutos('19:00');
+      const durNecessaria = duracao > 0 ? duracao : 30;
 
-      document.getElementById('duracao-aviso').textContent =
-        duracao > 0 ? `Duração: ${duracao} min` : '';
+      const livres = obterHorariosLivresNoDia(diaAtual.iso, durNecessaria);
 
-      const agora = new Date();
-      const hojeIso = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
-      const minutosAgora = agora.getHours() * 60 + agora.getMinutes();
+      if (horarioSelecionado && !livres.includes(horarioSelecionado)) {
+        horarioSelecionado = '';
+      }
 
-      container.innerHTML = HORARIOS_BASE.map(hora => {
-        const inicioSlot = horaParaMinutos(hora);
-        const fimSlot = inicioSlot + duracaoNecessaria;
-
-        const passado = dataSelecionada === hojeIso && inicioSlot <= minutosAgora + 15;
-        const estouraExpediente = fimSlot > fimExpediente;
-        const conflita = horariosOcupados.some(oc => inicioSlot < oc.fimMin && fimSlot > oc.inicioMin);
-        const indisponivel = passado || estouraExpediente || conflita;
-
-        if (indisponivel && horarioSelecionado === hora) {
-          horarioSelecionado = '';
-        }
-
-        const selecionado = horarioSelecionado === hora;
-
-        if (indisponivel) {
-          return `
-            <button type="button" disabled
-              class="py-2.5 rounded-xl text-xs font-medium bg-bgCard/40 text-zinc-600 border border-white/5 line-through cursor-not-allowed">
-              ${hora}
+      if (livres.length === 0) {
+        container.innerHTML = `
+          <div class="bg-bgCard border border-white/5 rounded-xl p-6 text-center space-y-3">
+            <p class="text-xs text-zinc-400">Não há horários disponíveis nesta data para ${durNecessaria} min.</p>
+            <button type="button" onclick="pularParaProximoDiaLivre(false)"
+              class="inline-block text-xs font-bold text-gold underline underline-offset-4 hover:text-goldHover">
+              Ir para o próximo dia com vaga &rarr;
             </button>
-          `;
-        }
-
-        return `
-          <button type="button" onclick="selecionarHorario('${hora}')"
-            class="py-2.5 rounded-xl text-xs font-bold border transition active:scale-95 ${
-              selecionado
-                ? 'bg-gold border-gold text-black shadow-md shadow-gold/15'
-                : 'bg-bgCard border-white/10 text-white hover:border-gold/50'
-            }">
-            ${hora}
-          </button>
+          </div>
         `;
-      }).join('');
+        return;
+      }
+
+      const periodos = [
+        { titulo: 'Manhã', lista: livres.filter(h => horaParaMinutos(h) < 12 * 60) },
+        { titulo: 'Tarde', lista: livres.filter(h => horaParaMinutos(h) >= 12 * 60 && horaParaMinutos(h) < 18 * 60) },
+        { titulo: 'Noite', lista: livres.filter(h => horaParaMinutos(h) >= 18 * 60) }
+      ].filter(p => p.lista.length > 0);
+
+      container.innerHTML = periodos.map(p => `
+        <div class="space-y-2">
+          <p class="text-[11px] font-semibold text-zinc-400">${p.titulo}</p>
+          <div class="grid grid-cols-3 gap-2">
+            ${p.lista.map(hora => {
+              const ativo = horarioSelecionado === hora;
+              return `
+                <button type="button" onclick="selecionarHorario('${hora}')"
+                  class="py-2.5 rounded-xl text-xs font-bold border transition active:scale-95 ${
+                    ativo
+                      ? 'bg-gold border-gold text-black shadow-md shadow-gold/15'
+                      : 'bg-bgCard border-gold/30 text-gold hover:bg-gold/10'
+                  }">
+                  ${hora}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
     }
 
     function selecionarHorario(hora) {
@@ -510,9 +787,10 @@
 
     function atualizarBarraInferior() {
       const barra = document.getElementById('barra-inferior');
-      const { preco, duracao, nomes } = calcularTotais();
+      const btn = document.getElementById('btn-proximo-passo');
+      const { preco, duracao, nome } = calcularTotais();
 
-      if (servicosSelecionados.size === 0) {
+      if (!servicoSelecionadoId || etapaAtual === 0 || etapaAtual === 3) {
         barra.classList.add('translate-y-full');
         return;
       }
@@ -521,31 +799,28 @@
       document.getElementById('resumo-preco').textContent = formatarMoeda(preco);
       document.getElementById('resumo-tempo').textContent = `${duracao} min`;
 
-      const detalhe = horarioSelecionado
-        ? `${dataSelecionada.split('-').reverse().join('/')} às ${horarioSelecionado}`
-        : `${nomes.length} serviço(s) • Escolha um horário`;
-      document.getElementById('resumo-detalhe').textContent = detalhe;
-
-      document.getElementById('btn-abrir-confirmacao').disabled = !horarioSelecionado;
+      if (etapaAtual === 1) {
+        document.getElementById('resumo-detalhe').textContent = nome;
+        btn.disabled = false;
+        btn.innerHTML = 'Escolher Horário &rarr;';
+      } else if (etapaAtual === 2) {
+        const diaIso = diasDisponiveis[indiceDiaAtual].iso;
+        document.getElementById('resumo-detalhe').textContent = horarioSelecionado
+          ? `${diaIso.split('-').reverse().join('/')} às ${horarioSelecionado}`
+          : 'Toque em um horário livre';
+        btn.disabled = !horarioSelecionado;
+        btn.innerHTML = 'Próximo &rarr;';
+      }
     }
 
-    function abrirModalConfirmacao() {
-      const { preco, duracao, nomes } = calcularTotais();
-      document.getElementById('conf-barbeiro').textContent = barbeiroSelecionado?.nome || 'Profissional da Casa';
-      document.getElementById('conf-servicos').textContent = nomes.join(' + ');
-      document.getElementById('conf-data-hora').textContent = `${dataSelecionada.split('-').reverse().join('/')} às ${horarioSelecionado}`;
+    function preencherTelaConfirmacao() {
+      const { preco, duracao, nome } = calcularTotais();
+      const diaIso = diasDisponiveis[indiceDiaAtual].iso;
+
+      document.getElementById('conf-servicos').textContent = nome;
+      document.getElementById('conf-data-hora').textContent = `${diaIso.split('-').reverse().join('/')} às ${horarioSelecionado}`;
       document.getElementById('conf-duracao').textContent = `${duracao} min`;
       document.getElementById('conf-valor').textContent = formatarMoeda(preco);
-
-      const modal = document.getElementById('modal-confirmacao');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function fecharModalConfirmacao() {
-      const modal = document.getElementById('modal-confirmacao');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
     }
 
     async function confirmarAgendamento(e) {
@@ -556,8 +831,8 @@
 
       const clienteNome = document.getElementById('cliente-nome').value.trim();
       const clienteTelefone = document.getElementById('cliente-telefone').value.trim();
-      const { preco, duracao, nomes } = calcularTotais();
-      const idsArray = Array.from(servicosSelecionados);
+      const diaIso = diasDisponiveis[indiceDiaAtual].iso;
+      const { preco, duracao, nome } = calcularTotais();
 
       localStorage.setItem('barber_cliente_nome', clienteNome);
       localStorage.setItem('barber_cliente_tel', clienteTelefone);
@@ -565,18 +840,19 @@
       const payload = {
         clienteNome,
         clienteTelefone,
-        servicoId: idsArray[0],
-        servicoIds: idsArray,
-        servicoNome: nomes.join(' + '),
-        barbeiroId: barbeiroSelecionado?.id || '1',
-        data: dataSelecionada,
+        servicoId: servicoSelecionadoId,
+        servicoIds: [servicoSelecionadoId],
+        servicoNome: nome,
+        barbeiroId: barbeiroUnico?.id || '1',
+        data: diaIso,
         horario: horarioSelecionado,
         valorTotal: preco,
         duracaoTotal: duracao
       };
 
       const rotasPost = ['/api/agendamentos', '/agendamentos', '/api/appointments'];
-      let sucesso = false;
+      let registroCriado = null;
+      let mensagemErro = 'Não foi possível concluir o agendamento.';
 
       for (const rota of rotasPost) {
         try {
@@ -585,23 +861,31 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
           });
+          const body = await res.json().catch(() => ({}));
           if (res.ok) {
-            sucesso = true;
+            registroCriado = body;
             break;
+          } else if (body.error) {
+            mensagemErro = body.error;
           }
         } catch (_) {}
       }
 
-      if (sucesso) {
-        fecharModalConfirmacao();
-        const dataBr = dataSelecionada.split('-').reverse().join('/');
+      if (registroCriado) {
+        todosAgendamentosCache.push({
+          ...payload,
+          id: registroCriado.id || `ag-${Date.now()}`,
+          status: 'CONFIRMED'
+        });
+
+        const dataBr = diaIso.split('-').reverse().join('/');
         document.getElementById('sucesso-texto').textContent =
-          `${nomes.join(' + ')} marcado para ${dataBr} às ${horarioSelecionado}.`;
+          `${nome} marcado para ${dataBr} às ${horarioSelecionado}.`;
 
         const msgWpp = encodeURIComponent(
           `Olá! Acabei de agendar pelo BarberPro:\n` +
           `• Cliente: ${clienteNome}\n` +
-          `• Serviços: ${nomes.join(' + ')}\n` +
+          `• Serviço: ${nome}\n` +
           `• Data/Hora: ${dataBr} às ${horarioSelecionado}\n` +
           `• Total: ${formatarMoeda(preco)}`
         );
@@ -611,11 +895,150 @@
         modalSucesso.classList.remove('hidden');
         modalSucesso.classList.add('flex');
       } else {
-        alert('Não foi possível concluir o agendamento. Verifique o terminal do servidor para ver a rota.');
+        alert(mensagemErro);
       }
 
       btn.disabled = false;
       btn.textContent = 'Confirmar Agendamento';
+    }
+
+    // --- HISTÓRICO DO CLIENTE (MEUS AGENDAMENTOS) ---
+    function abrirHistoricoCliente() {
+      const modal = document.getElementById('modal-historico');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const telSalvo = document.getElementById('busca-telefone').value;
+      if (somenteNumeros(telSalvo).length >= 8) {
+        renderizarHistoricoCliente(telSalvo);
+      }
+    }
+
+    function fecharHistoricoCliente() {
+      const modal = document.getElementById('modal-historico');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function buscarHistoricoPorTelefone(e) {
+      e.preventDefault();
+      const tel = document.getElementById('busca-telefone').value;
+      localStorage.setItem('barber_cliente_tel', tel);
+
+      const dados = await buscarPrimeiraRotaValida(['/api/agendamentos', '/agendamentos', '/api/appointments']);
+      if (dados) {
+        todosAgendamentosCache = Array.isArray(dados) ? dados : (dados.agendamentos || dados.appointments || []);
+      }
+      renderizarHistoricoCliente(tel);
+    }
+
+    function renderizarHistoricoCliente(telefoneInput) {
+      const container = document.getElementById('conteudo-historico');
+      const telLimpo = somenteNumeros(telefoneInput);
+
+      if (telLimpo.length < 8) {
+        container.innerHTML = `<p class="text-center text-zinc-400 py-6">Digite um número de WhatsApp válido com DDD.</p>`;
+        return;
+      }
+
+      const meus = todosAgendamentosCache
+        .filter(a => {
+          const telDb = somenteNumeros(a.clienteTelefone || a.telefone || '');
+          return telDb && (telDb.endsWith(telLimpo.slice(-8)) || telLimpo.endsWith(telDb.slice(-8)));
+        })
+        .sort((a, b) => `${b.data}T${b.horario}`.localeCompare(`${a.data}T${a.horario}`));
+
+      if (!meus.length) {
+        container.innerHTML = `
+          <div class="text-center py-8 space-y-2">
+            <p class="text-zinc-300 font-semibold">Nenhum agendamento encontrado para este número.</p>
+            <p class="text-zinc-500">Seus próximos cortes aparecerão automaticamente aqui.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const agora = new Date();
+      const hojeIso = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
+
+      const proximos = meus.filter(a => a.status !== 'CANCELADO' && String(a.data) >= hojeIso);
+      const anteriores = meus.filter(a => a.status === 'CANCELADO' || String(a.data) < hojeIso);
+
+      let html = '';
+
+      if (proximos.length) {
+        html += `<div class="space-y-2"><p class="text-[11px] font-bold uppercase tracking-wider text-gold">Próximos Horários</p>`;
+        html += proximos.map(a => {
+          const dataBr = String(a.data || '').split('-').reverse().join('/');
+          return `
+            <div class="bg-bgBase border border-gold/30 rounded-xl p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <p class="font-bold text-white text-sm">${a.servicoNome || 'Serviço'}</p>
+                <p class="text-gold font-semibold mt-0.5">${dataBr} às ${a.horario}</p>
+                <p class="text-zinc-400 mt-0.5">${formatarMoeda(a.valorTotal)} • ${a.duracaoTotal || 30} min</p>
+              </div>
+              <button type="button" onclick="cancelarPeloCliente('${a.id}')"
+                class="px-3 py-2 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 font-semibold transition">
+                Cancelar
+              </button>
+            </div>
+          `;
+        }).join('') + `</div>`;
+      }
+
+      if (anteriores.length) {
+        html += `<div class="space-y-2"><p class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Histórico Anterior</p>`;
+        html += anteriores.map(a => {
+          const dataBr = String(a.data || '').split('-').reverse().join('/');
+          const cancelado = a.status === 'CANCELADO';
+          const nomeEscapado = String(a.servicoNome || '').replace(/'/g, "\\'");
+          return `
+            <div class="bg-bgBase/70 border border-white/5 rounded-xl p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <p class="font-semibold text-zinc-200">${a.servicoNome || 'Serviço'}</p>
+                  ${cancelado ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-red-500/15 text-red-400">Cancelado</span>' : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">Concluído</span>'}
+                </div>
+                <p class="text-zinc-500 mt-0.5">${dataBr} às ${a.horario} • ${formatarMoeda(a.valorTotal)}</p>
+              </div>
+              <button type="button" onclick="repetirServicoHistorico('${nomeEscapado}')"
+                class="px-3 py-2 rounded-lg bg-gold/15 text-gold hover:bg-gold hover:text-black font-bold transition shrink-0">
+                Repetir
+              </button>
+            </div>
+          `;
+        }).join('') + `</div>`;
+      }
+
+      container.innerHTML = html;
+    }
+
+    function repetirServicoHistorico(servicoNomeStr) {
+      const alvo = servicoNomeStr.trim().toLowerCase();
+      const encontrado = servicos.find(s => (s.nome || s.name || '').toLowerCase() === alvo)
+        || servicos.find(s => alvo.includes((s.nome || s.name || '').toLowerCase()))
+        || servicos[0];
+
+      servicoSelecionadoId = encontrado ? String(encontrado.id) : '';
+      fecharHistoricoCliente();
+      renderizarServicos();
+      irParaTela(2);
+    }
+
+    async function cancelarPeloCliente(id) {
+      if (!confirm('Deseja cancelar este agendamento?')) return;
+      for (const rota of [`/api/agendamentos/${id}`, `/agendamentos/${id}`]) {
+        try {
+          const res = await fetch(rota, { method: 'DELETE' });
+          if (res.ok) {
+            todosAgendamentosCache = todosAgendamentosCache.filter(item => String(item.id) !== String(id));
+            renderizarHistoricoCliente(document.getElementById('busca-telefone').value);
+            if (etapaAtual === 2) renderizarGradeHorarios();
+            return;
+          }
+        } catch (_) {}
+      }
+      alert('Não foi possível cancelar agora.');
     }
   </script>
 </body>
