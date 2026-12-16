@@ -203,6 +203,19 @@ async function listarAgendamentos(req: Request, res: Response) {
 app.get('/api/agendamentos', listarAgendamentos);
 app.get('/agendamentos', listarAgendamentos);
 
+app.get('/api/meus-agendamentos', async (req: Request, res: Response) => {
+  const telBusca = String(req.query.telefone || '').replace(/\D/g, '');
+  if (telBusca.length < 8) {
+    return res.status(400).json({ error: 'Informe um telefone válido.' });
+  }
+  const todos = await obterTodosAgendamentosUnificados();
+  const meus = todos.filter((item) => {
+    const telItem = String(item.clienteTelefone || '').replace(/\D/g, '');
+    return item.status !== 'CANCELADO' && telItem.endsWith(telBusca.slice(-8));
+  });
+  return res.json(meus);
+});
+
 async function criarAgendamento(req: Request, res: Response) {
   try {
     const {

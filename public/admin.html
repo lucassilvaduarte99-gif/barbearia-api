@@ -8,14 +8,20 @@
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #0f172a; color: #f8fafc; padding: 24px; }
     .container { max-width: 900px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid #1e293b; padding-bottom: 16px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; border-bottom: 1px solid #1e293b; padding-bottom: 16px; }
     h1 { margin: 0; font-size: 1.5rem; color: #fbbf24; }
-    .controles { display: flex; gap: 10px; align-items: center; }
+    .controles { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     input[type="date"], button { padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 0.95rem; }
     button { cursor: pointer; font-weight: 600; transition: 0.2s; }
     button:hover { background: #334155; }
-    .btn-todos { background: #2563eb; border-color: #2563eb; }
+    .btn-hoje { background: #d97706; border-color: #d97706; color: #fff; }
+    .btn-hoje:hover { background: #b45309; }
+    .btn-todos { background: #2563eb; border-color: #2563eb; color: #fff; }
     .btn-todos:hover { background: #1d4ed8; }
+    .resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .resumo-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; }
+    .resumo-card span { display: block; color: #94a3b8; font-size: 0.85rem; margin-bottom: 4px; }
+    .resumo-card strong { font-size: 1.5rem; color: #fbbf24; }
     .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
     .info h3 { margin: 0 0 6px; font-size: 1.1rem; color: #fff; }
     .info p { margin: 2px 0; color: #94a3b8; font-size: 0.92rem; }
@@ -30,14 +36,26 @@
     <header>
       <div>
         <h1>BarberPro — Agenda do Barbeiro</h1>
-        <small style="color:#94a3b8">Gerencie e libere horários marcados</small>
+        <small id="subtituloFiltro" style="color:#94a3b8">Exibindo atendimentos de hoje</small>
       </div>
       <div class="controles">
         <input type="date" id="filtroData" />
+        <button class="btn-hoje" onclick="filtrarHoje()">Hoje</button>
         <button class="btn-todos" onclick="limparFiltro()">Ver Todos</button>
         <button onclick="carregarAgendamentos()">Atualizar</button>
       </div>
     </header>
+
+    <div class="resumo">
+      <div class="resumo-card">
+        <span id="labelClientes">Clientes de Hoje</span>
+        <strong id="totalClientes">0</strong>
+      </div>
+      <div class="resumo-card">
+        <span id="labelFaturamento">Faturamento Previsto (Hoje)</span>
+        <strong id="totalFaturamento">R$ 0,00</strong>
+      </div>
+    </div>
 
     <div id="lista">Carregando agendamentos...</div>
   </div>
@@ -45,8 +63,27 @@
   <script>
     const inputData = document.getElementById('filtroData');
     const listaEl = document.getElementById('lista');
+    const totalClientesEl = document.getElementById('totalClientes');
+    const totalFaturamentoEl = document.getElementById('totalFaturamento');
+    const subtituloEl = document.getElementById('subtituloFiltro');
+    const labelClientesEl = document.getElementById('labelClientes');
+    const labelFaturamentoEl = document.getElementById('labelFaturamento');
 
+    function dataHojeLocal() {
+      const d = new Date();
+      const ano = d.getFullYear();
+      const mes = String(d.getMonth() + 1).padStart(2, '0');
+      const dia = String(d.getDate()).padStart(2, '0');
+      return `${ano}-${mes}-${dia}`;
+    }
+
+    inputData.value = dataHojeLocal();
     inputData.addEventListener('change', carregarAgendamentos);
+
+    function filtrarHoje() {
+      inputData.value = dataHojeLocal();
+      carregarAgendamentos();
+    }
 
     function limparFiltro() {
       inputData.value = '';
@@ -55,23 +92,48 @@
 
     async function carregarAgendamentos() {
       listaEl.innerHTML = '<div class="vazio">Carregando agendamentos...</div>';
+      const hoje = dataHojeLocal();
+      const dataSelecionada = inputData.value;
+
+      if (!dataSelecionada) {
+        subtituloEl.textContent = 'Exibindo todos os agendamentos';
+        labelClientesEl.textContent = 'Total de Clientes (Todos)';
+        labelFaturamentoEl.textContent = 'Faturamento Previsto (Todos)';
+      } else if (dataSelecionada === hoje) {
+        subtituloEl.textContent = `Exibindo atendimentos de hoje (${dataSelecionada})`;
+        labelClientesEl.textContent = 'Clientes de Hoje';
+        labelFaturamentoEl.textContent = 'Faturamento Previsto (Hoje)';
+      } else {
+        subtituloEl.textContent = `Exibindo atendimentos de ${dataSelecionada}`;
+        labelClientesEl.textContent = `Clientes em ${dataSelecionada}`;
+        labelFaturamentoEl.textContent = `Faturamento Previsto (${dataSelecionada})`;
+      }
+
       try {
-        const query = inputData.value ? `?data=${encodeURIComponent(inputData.value)}` : '';
+        const query = dataSelecionada ? `?data=${encodeURIComponent(dataSelecionada)}` : '';
         const res = await fetch(`/api/agendamentos${query}`);
         const dados = await res.json();
 
-        if (!Array.isArray(dados) || dados.length === 0) {
+        const ativos = Array.isArray(dados)
+          ? dados.filter(item => item.status !== 'CANCELADO')
+          : [];
+
+        const soma = ativos.reduce((acc, item) => acc + Number(item.valorTotal || 0), 0);
+        totalClientesEl.textContent = String(ativos.length);
+        totalFaturamentoEl.textContent = `R$ ${soma.toFixed(2).replace('.', ',')}`;
+
+        if (ativos.length === 0) {
           listaEl.innerHTML = '<div class="vazio">Nenhum agendamento encontrado para este filtro.</div>';
           return;
         }
 
-        dados.sort((a, b) => {
+        ativos.sort((a, b) => {
           const chaveA = `${a.data || ''}T${String(a.horario || '00:00').padStart(5, '0')}`;
           const chaveB = `${b.data || ''}T${String(b.horario || '00:00').padStart(5, '0')}`;
           return chaveA.localeCompare(chaveB);
         });
 
-        listaEl.innerHTML = dados.map(item => `
+        listaEl.innerHTML = ativos.map(item => `
           <div class="card">
             <div class="info">
               <h3>${item.horario} — ${item.clienteNome || 'Cliente'}</h3>

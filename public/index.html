@@ -310,7 +310,7 @@
       <div class="p-4 border-b border-white/5 flex items-center justify-between shrink-0">
         <div>
           <h3 class="text-base font-bold text-white">Meus Agendamentos</h3>
-          <p class="text-[11px] text-zinc-400">Consulte seus horários e histórico pelo WhatsApp</p>
+          <p class="text-[11px] text-zinc-400">Consulte seus horários e cancele se marcou errado</p>
         </div>
         <button type="button" onclick="fecharHistoricoCliente()" class="text-zinc-400 hover:text-white p-1 text-xl leading-none">&times;</button>
       </div>
@@ -357,7 +357,7 @@
   </div>
 
   <script>
-    let etapaAtual = 0; // 0 = Capa | 1 = Serviços | 2 = Data/Hora | 3 = Confirmação
+    let etapaAtual = 0;
     let servicos = [];
     let barbeiroUnico = null;
     let servicoSelecionadoId = '';
@@ -374,31 +374,19 @@
           id: 'curta-rente',
           titulo: 'Curta & Rente',
           bannerImg: '/barba/estilos/curta-rente.webp',
-          opcoes: [
-            'Barba por Fazer',
-            'Barba Cerrada / Corporativa',
-            'Barba Degradê (Fade)'
-          ]
+          opcoes: ['Barba por Fazer', 'Barba Cerrada / Corporativa', 'Barba Degradê (Fade)']
         },
         {
           id: 'desenhadas-contorno',
           titulo: 'Desenhadas & Contorno',
           bannerImg: '/barba/estilos/desenhadas-contorno.webp',
-          opcoes: [
-            'Barba Âncora',
-            'Barba Van Dyke',
-            'Barba Chin Strap / Fina'
-          ]
+          opcoes: ['Barba Âncora', 'Barba Van Dyke', 'Barba Chin Strap / Fina']
         },
         {
           id: 'medias-longas',
           titulo: 'Médias & Longas',
           bannerImg: '/barba/estilos/medias-longas.webp',
-          opcoes: [
-            'Barba Italiana',
-            'Barba Espartana',
-            'Barba Lenhador'
-          ]
+          opcoes: ['Barba Italiana', 'Barba Espartana', 'Barba Lenhador']
         }
       ],
       cavanhaqueBigode: [
@@ -652,7 +640,6 @@
       });
     }
 
-    // --- CATÁLOGO DE BARBA: ESTILOS (3 FILEIRAS) E CAVANHAQUE & BIGODE (A-D) ---
     function renderizarVitrineBarba(abaAtiva = 'estilos') {
       const container = document.getElementById('vitrine-barba-container');
       if (!container) return;
@@ -815,7 +802,6 @@
       }
     }
 
-    // --- VITRINES INTERATIVAS DOS CARDS DA CAPA (PRODUTOS / BARBA / CORTES) ---
     function abrirVitrineCategoria(tipo) {
       const modal = document.getElementById('modal-vitrine');
       const tituloEl = document.getElementById('vitrine-titulo');
@@ -1231,14 +1217,17 @@
       btn.textContent = 'Confirmar Agendamento';
     }
 
-    // --- HISTÓRICO DO CLIENTE (MEUS AGENDAMENTOS) ---
-    function abrirHistoricoCliente() {
+    async function abrirHistoricoCliente() {
       const modal = document.getElementById('modal-historico');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
 
       const telSalvo = document.getElementById('busca-telefone').value;
       if (somenteNumeros(telSalvo).length >= 8) {
+        const dados = await buscarPrimeiraRotaValida(['/api/agendamentos', '/agendamentos', '/api/appointments']);
+        if (dados) {
+          todosAgendamentosCache = Array.isArray(dados) ? dados : (dados.agendamentos || dados.appointments || []);
+        }
         renderizarHistoricoCliente(telSalvo);
       }
     }
@@ -1306,7 +1295,7 @@
                 <p class="text-gold font-semibold mt-0.5">${dataBr} às ${a.horario}</p>
                 <p class="text-zinc-400 mt-0.5">${formatarMoeda(a.valorTotal)} • ${a.duracaoTotal || 30} min</p>
               </div>
-              <button type="button" onclick="cancelarPeloCliente('${a.id}')"
+              <button type="button" onclick="cancelarPeloCliente('${String(a.id).replace(/'/g, "\\'")}')"
                 class="px-3 py-2 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 font-semibold transition">
                 Cancelar
               </button>
@@ -1356,7 +1345,7 @@
 
     async function cancelarPeloCliente(id) {
       if (!confirm('Deseja cancelar este agendamento?')) return;
-      for (const rota of [`/api/agendamentos/${id}`, `/agendamentos/${id}`]) {
+      for (const rota of [`/api/agendamentos/${encodeURIComponent(id)}`, `/agendamentos/${encodeURIComponent(id)}`]) {
         try {
           const res = await fetch(rota, { method: 'DELETE' });
           if (res.ok) {
