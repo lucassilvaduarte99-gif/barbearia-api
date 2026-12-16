@@ -1,0 +1,38 @@
+[
+  {
+    "id": "ag-1797442514542",
+    "loja": "barberpro",
+    "clienteNome": "aaaaaaaaaaaaaaaaaaaa",
+    "clienteTelefone": "(13) 24354-0000",
+    "servicoNome": "Corte máquina",
+    "barbeiroId": "1",
+    "data": "2026-12-16",
+    "date": "2026-12-16",
+    "horario": "17:30",
+    "status": "CONFIRMED",
+    "duracaoTotal": 30,
+    "duration": 30,
+    "valorTotal": 33,
+    "totalPrice": 33,
+    "multaAplicada": 0,
+    "criadoEm": "2026-12-16T17:35:15.372Z"
+  },
+  {
+    "id": "ag-1797442562467",
+    "loja": "barberpro",
+    "clienteNome": "aaaaaaaaaaaaaaaaaaaa",
+    "clienteTelefone": "(13) 24354-0000",
+    "servicoNome": "Corte máquina",
+    "barbeiroId": "1",
+    "data": "2026-12-16",
+    "date": "2026-12-16",
+    "horario": "15:30",
+    "status": "CONFIRMED",
+    "duracaoTotal": 30,
+    "duration": 30,
+    "valorTotal": 33,
+    "totalPrice": 33,
+    "multaAplicada": 0,
+    "criadoEm": "2026-12-16T17:36:03.162Z"
+  }
+]
