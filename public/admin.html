@@ -65,6 +65,12 @@
           return;
         }
 
+        dados.sort((a, b) => {
+          const chaveA = `${a.data || ''}T${String(a.horario || '00:00').padStart(5, '0')}`;
+          const chaveB = `${b.data || ''}T${String(b.horario || '00:00').padStart(5, '0')}`;
+          return chaveA.localeCompare(chaveB);
+        });
+
         listaEl.innerHTML = dados.map(item => `
           <div class="card">
             <div class="info">
@@ -73,7 +79,7 @@
               <p><strong>Data:</strong> ${item.data} &bull; <strong>Telefone:</strong> ${item.clienteTelefone || 'Não informado'} &bull; <strong>Valor:</strong> R$ ${Number(item.valorTotal || 0).toFixed(2)}</p>
               <span class="badge">${item.status || 'CONFIRMED'}</span>
             </div>
-            <button class="btn-cancelar" onclick="cancelar('${item.id}')">Cancelar Horário</button>
+            <button class="btn-cancelar" onclick="cancelar('${String(item.id).replace(/'/g, "\\'")}')">Cancelar Horário</button>
           </div>
         `).join('');
       } catch (err) {

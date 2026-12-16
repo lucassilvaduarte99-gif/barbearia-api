@@ -72,7 +72,7 @@ async function garantirCatalogoNoBanco(): Promise<any[]> {
         password: '123',
         role: 'BARBER',
       };
-      if (shop) dadosUser.shopId = shop.id;
+      if (shop) dadosUser.shop = { connect: { id: shop.id } };
       barbeiro = await db.user.create({ data: dadosUser });
     }
 
@@ -86,9 +86,9 @@ async function garantirCatalogoNoBanco(): Promise<any[]> {
           description: item.description,
           price: item.price,
           duration: item.duration,
-          barberId: barbeiro.id,
+          barber: { connect: { id: barbeiro.id } },
         };
-        if (shop) dadosServ.shopId = shop.id;
+        if (shop) dadosServ.shop = { connect: { id: shop.id } };
         await db.service.create({ data: dadosServ });
       }
     }
@@ -186,7 +186,12 @@ async function obterTodosAgendamentosUnificados(): Promise<any[]> {
   const locais = lerBackupLocal();
   const idsBanco = new Set(doBanco.map((x) => x.id));
   const apenasLocais = locais.filter((x) => !idsBanco.has(String(x.id)));
-  return [...doBanco, ...apenasLocais];
+
+  return [...doBanco, ...apenasLocais].sort((a, b) => {
+    const chaveA = `${a.data || ''}T${String(a.horario || '00:00').padStart(5, '0')}`;
+    const chaveB = `${b.data || ''}T${String(b.horario || '00:00').padStart(5, '0')}`;
+    return chaveA.localeCompare(chaveB);
+  });
 }
 
 async function listarAgendamentos(req: Request, res: Response) {
@@ -259,10 +264,14 @@ async function criarAgendamento(req: Request, res: Response) {
           startTime,
           endTime,
           status: 'CONFIRMED',
-          barberId: barbeiro.id,
+          barber: { connect: { id: barbeiro.id } },
         };
-        if (shop) dadosPrisma.shopId = shop.id;
-        if (primeiroServico) dadosPrisma.serviceId = primeiroServico.id;
+        if (shop) {
+          dadosPrisma.shop = { connect: { id: shop.id } };
+        }
+        if (primeiroServico) {
+          dadosPrisma.service = { connect: { id: primeiroServico.id } };
+        }
 
         const criado = await db.appointment.create({ data: dadosPrisma });
         idGerado = String(criado.id);
@@ -374,8 +383,15 @@ app.get('/admin', (_req: Request, res: Response) => {
 
 const PORT = Number(process.env.PORT) || 3000;
 
-garantirCatalogoNoBanco().finally(() => {
-  app.listen(PORT, () => {
-    console.log(`Servidor rodando com sucesso na porta ${PORT}`);
-  });
+const server = app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Servidor rodando com sucesso na porta ${PORT}`);
+  garantirCatalogoNoBanco().catch((err) =>
+    console.warn('Aviso no catálogo inicial:', err)
+  );
 });
+
+server.on('error', (err: any) => {
+  console.error('Erro ao iniciar servidor:', err);
+});
+
+setInterval(() => {}, 1 << 30);
