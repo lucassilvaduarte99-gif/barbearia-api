@@ -83,31 +83,34 @@
         <h1 class="text-2xl font-extrabold tracking-tight text-white">
           Serviços <span class="text-gold">&amp; Produtos</span>
         </h1>
-       
+        <p class="text-xs text-zinc-400">Escolha uma opção para começar ou explorar o estilo.</p>
       </div>
 
       <!-- Grade 2x2 de Cards Estilo Streaming -->
-      <div class="grid grid-cols-2 gap-3.5">
+      <div class="grid grid-cols-2 gap-3.5 items-stretch">
 
         <!-- CARD 1: AGENDAR HORÁRIO (Destaque Dourado) -->
         <div onclick="irParaTela(1)"
           class="group cursor-pointer relative h-64 rounded-2xl overflow-hidden border-2 border-gold shadow-lg shadow-gold/10 bg-bgCard flex flex-col justify-between p-3.5 active:scale-[0.98] transition">
           <img src="https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=600&q=80"
             alt="Agendar Horário"
-            class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition duration-500 opacity-75" />
-          <div class="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/30"></div>
+            class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition duration-500 opacity-80" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/35"></div>
 
-          <div class="relative z-10">
-            <span class="text-xs font-black uppercase tracking-wider text-white drop-shadow">AGENDAR<br>HORÁRIO</span>
+          <div class="relative z-10 flex items-start justify-between gap-1.5">
+            <div>
+              <span class="text-xs font-black uppercase tracking-wider text-white drop-shadow block leading-tight">AGENDAR<br>HORÁRIO</span>
+              <span class="text-[10px] text-zinc-300 block mt-1">Dia e hora livre</span>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[9px] font-extrabold tracking-wider uppercase shrink-0">
+              LIVRE
+            </span>
           </div>
 
-          <div class="relative z-10 space-y-2 text-center">
-            <div class="w-full py-2 rounded-xl bg-gold group-hover:bg-goldHover text-black font-extrabold text-xs shadow-md transition">
+          <div class="relative z-10">
+            <div class="w-full py-2 rounded-xl bg-gold group-hover:bg-goldHover text-black font-extrabold text-xs text-center shadow-md transition">
               Agendar Agora &rarr;
             </div>
-            <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[9px] font-extrabold tracking-wider uppercase">
-              DISPONÍVEL
-            </span>
           </div>
         </div>
 
@@ -116,11 +119,12 @@
           class="group cursor-pointer relative h-64 rounded-2xl overflow-hidden border border-white/10 hover:border-gold/50 bg-bgCard flex flex-col justify-between p-3.5 active:scale-[0.98] transition">
           <img src="https://images.unsplash.com/photo-1621607512214-68297480165e?auto=format&fit=crop&w=600&q=80"
             alt="Produtos do Barbeiro"
-            class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition duration-500 opacity-75" />
-          <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/35"></div>
+            class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition duration-500 opacity-80" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/35"></div>
 
           <div class="relative z-10">
-            <span class="text-xs font-black uppercase tracking-wider text-white drop-shadow">PRODUTOS DO<br>BARBEIRO</span>
+            <span class="text-xs font-black uppercase tracking-wider text-white drop-shadow block leading-tight">PRODUTOS DO<br>BARBEIRO</span>
+            <span class="text-[10px] text-zinc-300 block mt-1">Pomadas, óleos e balms</span>
           </div>
 
           <div class="relative z-10">
@@ -135,11 +139,12 @@
           class="group cursor-pointer relative h-64 rounded-2xl overflow-hidden border border-white/10 hover:border-gold/50 bg-bgCard flex flex-col justify-between p-3.5 active:scale-[0.98] transition">
           <img src="https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=600&q=80"
             alt="Barba"
-            class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition duration-500 opacity-75" />
-          <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/35"></div>
+            class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition duration-500 opacity-80" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/35"></div>
 
           <div class="relative z-10">
-            <span class="text-xs font-black uppercase tracking-wider text-white drop-shadow">BARBA</span>
+            <span class="text-xs font-black uppercase tracking-wider text-white drop-shadow block leading-tight">BARBA</span>
+            <span class="text-[10px] text-zinc-300 block mt-1">Estilos, cavanhaque e bigode</span>
           </div>
 
           <div class="relative z-10">
@@ -154,11 +159,12 @@
           class="group cursor-pointer relative h-64 rounded-2xl overflow-hidden border border-white/10 hover:border-gold/50 bg-bgCard flex flex-col justify-between p-3.5 active:scale-[0.98] transition">
           <img src="https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=600&q=80"
             alt="Cortes"
-            class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition duration-500 opacity-75" />
-          <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/35"></div>
+            class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition duration-500 opacity-85" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/30"></div>
 
           <div class="relative z-10">
-            <span class="text-xs font-black uppercase tracking-wider text-white drop-shadow">CORTES</span>
+            <span class="text-xs font-black uppercase tracking-wider text-white drop-shadow block leading-tight">CORTES</span>
+            <span class="text-[10px] text-zinc-300 block mt-1">Galeria de estilos</span>
           </div>
 
           <div class="relative z-10">
@@ -168,7 +174,7 @@
           </div>
         </div>
 
-      
+      </div>
     </section>
 
     <!-- ==================== TELA 1: SOMENTE SERVIÇOS (SELEÇÃO ÚNICA) ==================== -->
@@ -245,6 +251,8 @@
       </div>
 
       <form id="form-agendamento" onsubmit="confirmarAgendamento(event)" class="space-y-3.5">
+        <input type="hidden" id="estilo-barba-escolhido" name="estiloBarba" value="" />
+        <input type="hidden" id="estilo-corte-escolhido" name="estiloCorte" value="" />
         <div>
           <label class="block text-xs font-medium text-zinc-400 mb-1.5">Seu Nome Completo</label>
           <input type="text" id="cliente-nome" required placeholder="Ex: Lucas Silva"
@@ -284,7 +292,7 @@
 
   <!-- Modal: Vitrine de Produtos / Barba / Cortes -->
   <div id="modal-vitrine" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
-    <div class="w-full max-w-lg max-h-[85vh] flex flex-col bg-bgCard border-t sm:border border-white/10 rounded-t-2xl sm:rounded-2xl overflow-hidden">
+    <div class="w-full max-w-lg max-h-[88vh] flex flex-col bg-bgCard border-t sm:border border-white/10 rounded-t-2xl sm:rounded-2xl overflow-hidden">
       <div class="p-4 border-b border-white/5 flex items-center justify-between shrink-0">
         <div>
           <h3 id="vitrine-titulo" class="text-base font-bold text-white">Catálogo</h3>
@@ -353,10 +361,62 @@
     let servicos = [];
     let barbeiroUnico = null;
     let servicoSelecionadoId = '';
+    let estiloBarbaSelecionado = '';
+    let estiloCorteSelecionado = '';
     let diasDisponiveis = [];
     let indiceDiaAtual = 0;
     let horarioSelecionado = '';
     let todosAgendamentosCache = [];
+
+    const CATALOGO_BARBA = {
+      estilos: [
+        {
+          id: 'curta-rente',
+          titulo: 'Curta & Rente',
+          bannerImg: '/barba/estilos/curta-rente.webp',
+          opcoes: [
+            'Barba por Fazer',
+            'Barba Cerrada / Corporativa',
+            'Barba Degradê (Fade)'
+          ]
+        },
+        {
+          id: 'desenhadas-contorno',
+          titulo: 'Desenhadas & Contorno',
+          bannerImg: '/barba/estilos/desenhadas-contorno.webp',
+          opcoes: [
+            'Barba Âncora',
+            'Barba Van Dyke',
+            'Barba Chin Strap / Fina'
+          ]
+        },
+        {
+          id: 'medias-longas',
+          titulo: 'Médias & Longas',
+          bannerImg: '/barba/estilos/medias-longas.webp',
+          opcoes: [
+            'Barba Italiana',
+            'Barba Espartana',
+            'Barba Lenhador'
+          ]
+        }
+      ],
+      cavanhaqueBigode: [
+        { id: 'cavanhaque-a', letra: 'A', nome: 'Cavanhaque A', img: '/barba/cavanhaque-bigode/cavanhaque-a.webp' },
+        { id: 'cavanhaque-b', letra: 'B', nome: 'Cavanhaque B', img: '/barba/cavanhaque-bigode/cavanhaque-b.webp' },
+        { id: 'cavanhaque-c', letra: 'C', nome: 'Cavanhaque C', img: '/barba/cavanhaque-bigode/cavanhaque-c.webp' },
+        { id: 'cavanhaque-d', letra: 'D', nome: 'Cavanhaque D', img: '/barba/cavanhaque-bigode/cavanhaque-d.webp' }
+      ]
+    };
+
+    const SLIDES_CORTES = [
+      { nome: 'Low Fade', img: '/cortes/low-fade.jpg' },
+      { nome: 'Mid Fade', img: '/cortes/mid-fade.jpg' },
+      { nome: 'High Fade', img: '/cortes/high-fade.jpg' },
+      { nome: 'Skin Fade', img: '/cortes/skin-fade.jpg' },
+      { nome: 'Taper Fade', img: '/cortes/taper-fade.jpg' },
+      { nome: 'Burst Fade', img: '/cortes/burst-fade.jpg' }
+    ];
 
     const PRODUTOS_BARBEIRO = [
       { nome: 'Pomada Modeladora Matte', desc: 'Fixação forte e efeito seco natural (120g)', preco: 45 },
@@ -394,6 +454,10 @@
       } else if (v.length > 0) {
         input.value = `(${v}`;
       }
+    }
+
+    function obterDetalheSelecionado() {
+      return estiloBarbaSelecionado || estiloCorteSelecionado || '';
     }
 
     document.addEventListener('DOMContentLoaded', async () => {
@@ -443,7 +507,9 @@
 
       if (etapaAtual === 2) {
         const { nome, duracao } = calcularTotais();
-        document.getElementById('resumo-topo-servicos').textContent = `${nome} (${duracao} min)`;
+        const detalhe = obterDetalheSelecionado();
+        const rotuloTopo = detalhe ? `${nome} • ${detalhe}` : nome;
+        document.getElementById('resumo-topo-servicos').textContent = `${rotuloTopo} (${duracao} min)`;
         pularParaProximoDiaLivre(true);
       }
 
@@ -464,6 +530,289 @@
 
     function voltarEtapa() {
       if (etapaAtual > 0) irParaTela(etapaAtual - 1);
+    }
+
+    function selecionarModeloCorte(nomeCorte) {
+      estiloCorteSelecionado = nomeCorte;
+
+      document.querySelectorAll('[data-corte-opcao]').forEach((card) => {
+        const ativo = card.getAttribute('data-corte-opcao') === nomeCorte;
+        card.classList.toggle('border-gold', ativo);
+        card.classList.toggle('bg-zinc-900', ativo);
+        card.classList.toggle('border-white/10', !ativo);
+        card.classList.toggle('bg-black', !ativo);
+      });
+
+      const inputCorte = document.getElementById('estilo-corte-escolhido');
+      if (inputCorte) inputCorte.value = nomeCorte;
+
+      const statusEl = document.getElementById('status-modelo-corte');
+      if (statusEl) statusEl.textContent = `Selecionado: ${nomeCorte}`;
+    }
+
+    function renderizarRodapeAgendarCorte() {
+      const servicoCorte = servicos.find(s => {
+        const n = String(s.nome || s.name || '').toLowerCase();
+        return n.includes('corte') || n.includes('cabelo');
+      }) || servicos[0];
+      const idAlvo = servicoCorte ? String(servicoCorte.id) : '';
+      const textoModelo = estiloCorteSelecionado ? `Selecionado: ${estiloCorteSelecionado}` : 'Toque em um modelo para destacar';
+
+      return `
+        <div class="pt-2 border-t border-white/10 flex items-center justify-between gap-3">
+          <span id="status-modelo-corte" class="text-[11px] text-zinc-400 truncate">${textoModelo}</span>
+          <button
+            type="button"
+            onclick="agendarCorteComModelo('${idAlvo}')"
+            class="px-4 py-2.5 rounded-xl bg-gold hover:bg-goldHover text-black font-extrabold text-xs transition shrink-0"
+          >
+            Agendar Corte &rarr;
+          </button>
+        </div>
+      `;
+    }
+
+    function agendarCorteComModelo(idServico) {
+      const servicoCorte = servicos.find(s => String(s.id) === String(idServico))
+        || servicos.find(s => {
+          const n = String(s.nome || s.name || '').toLowerCase();
+          return n.includes('corte') || n.includes('cabelo');
+        })
+        || servicos[0];
+
+      if (servicoCorte) {
+        escolherDaVitrineEAgendar(servicoCorte.id);
+      } else {
+        fecharVitrineCategoria();
+        irParaTela(1);
+      }
+    }
+
+    function renderizarCarrosselCortes() {
+      return `
+        <div id="vitrine-cortes-slides" class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-gold">Referências de Cortes</span>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                onclick="moverSlideCortes(-1)"
+                class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/15 text-xs text-white hover:border-gold"
+              >
+                &lsaquo; Anterior
+              </button>
+              <button
+                type="button"
+                onclick="moverSlideCortes(1)"
+                class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/15 text-xs text-white hover:border-gold"
+              >
+                Pr&oacute;ximo &rsaquo;
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="slider-cortes"
+            class="flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2"
+          >
+            ${SLIDES_CORTES.map(item => {
+              const selecionado = estiloCorteSelecionado === item.nome;
+              return `
+                <div
+                  data-corte-opcao="${item.nome}"
+                  onclick="selecionarModeloCorte('${item.nome}')"
+                  class="w-[220px] shrink-0 snap-start rounded-xl border overflow-hidden cursor-pointer transition ${
+                    selecionado ? 'bg-zinc-900 border-gold' : 'bg-black border-white/10 hover:border-gold/50'
+                  }"
+                >
+                  <img
+                    src="${item.img}"
+                    alt="${item.nome}"
+                    class="w-full h-64 object-contain bg-black block"
+                  />
+                  <div class="p-2.5 text-center border-t border-white/5">
+                    <p class="text-xs font-bold text-white">${item.nome}</p>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          ${renderizarRodapeAgendarCorte()}
+        </div>
+      `;
+    }
+
+    function moverSlideCortes(direcao) {
+      const trilha = document.getElementById('slider-cortes');
+      if (!trilha) return;
+      trilha.scrollBy({
+        left: direcao * 232,
+        behavior: 'smooth'
+      });
+    }
+
+    // --- CATÁLOGO DE BARBA: ESTILOS (3 FILEIRAS) E CAVANHAQUE & BIGODE (A-D) ---
+    function renderizarVitrineBarba(abaAtiva = 'estilos') {
+      const container = document.getElementById('vitrine-barba-container');
+      if (!container) return;
+
+      const abasHtml = `
+        <div class="flex gap-2 mb-4 sticky top-0 bg-bgCard pt-0.5 pb-2 z-10 border-b border-white/5">
+          <button
+            type="button"
+            onclick="renderizarVitrineBarba('estilos')"
+            class="px-4 py-2 rounded-full text-xs font-bold border transition ${
+              abaAtiva === 'estilos'
+                ? 'bg-gold border-gold text-black'
+                : 'bg-bgBase border-white/10 text-zinc-300 hover:border-gold/50'
+            }"
+          >
+            Estilos
+          </button>
+          <button
+            type="button"
+            onclick="renderizarVitrineBarba('cavanhaque-bigode')"
+            class="px-4 py-2 rounded-full text-xs font-bold border transition ${
+              abaAtiva === 'cavanhaque-bigode'
+                ? 'bg-gold border-gold text-black'
+                : 'bg-bgBase border-white/10 text-zinc-300 hover:border-gold/50'
+            }"
+          >
+            Cavanhaque &amp; Bigode
+          </button>
+        </div>
+      `;
+
+      if (abaAtiva === 'cavanhaque-bigode') {
+        const slidesHtml = CATALOGO_BARBA.cavanhaqueBigode.map((item) => {
+          const selecionado = estiloBarbaSelecionado === item.nome;
+          return `
+            <button
+              type="button"
+              data-barba-opcao="${item.nome}"
+              onclick="selecionarModeloBarba('${item.nome}')"
+              class="snap-start shrink-0 w-40 sm:w-auto rounded-xl border p-2 text-left transition ${
+                selecionado
+                  ? 'bg-gold text-black border-gold'
+                  : 'bg-bgBase text-zinc-200 border-white/10 hover:border-gold/60'
+              }"
+            >
+              <div class="relative mb-2">
+                <img
+                  src="${item.img}"
+                  alt="${item.nome}"
+                  class="w-full aspect-square object-cover rounded-lg bg-black"
+                />
+                <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-xs font-extrabold bg-black/85 text-gold border border-gold/40">
+                  ${item.letra}
+                </span>
+              </div>
+              <p class="text-xs font-bold text-center">${item.nome}</p>
+            </button>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          ${abasHtml}
+          <div class="space-y-3">
+            <div class="flex sm:grid sm:grid-cols-2 gap-3 overflow-x-auto snap-x snap-mandatory pb-2">
+              ${slidesHtml}
+            </div>
+            ${renderizarRodapeAgendarBarba()}
+          </div>
+        `;
+        return;
+      }
+
+      const fileirasHtml = CATALOGO_BARBA.estilos.map((grupo) => `
+        <div class="rounded-2xl bg-bgBase/85 border border-white/10 p-3 mb-4 last:mb-0">
+          <img
+            src="${grupo.bannerImg}"
+            alt="${grupo.titulo}"
+            class="w-full rounded-xl border border-white/10 mb-3 object-cover"
+          />
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            ${grupo.opcoes.map((opcao) => {
+              const selecionado = estiloBarbaSelecionado === opcao;
+              return `
+                <button
+                  type="button"
+                  data-barba-opcao="${opcao}"
+                  onclick="selecionarModeloBarba('${opcao}')"
+                  class="px-3 py-2 rounded-xl text-xs font-semibold border transition text-center ${
+                    selecionado
+                      ? 'bg-gold text-black border-gold'
+                      : 'bg-bgBase text-zinc-200 border-white/10 hover:border-gold/60'
+                  }"
+                >
+                  ${opcao}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      container.innerHTML = `
+        ${abasHtml}
+        <div class="space-y-3">
+          <div>${fileirasHtml}</div>
+          ${renderizarRodapeAgendarBarba()}
+        </div>
+      `;
+    }
+
+    function renderizarRodapeAgendarBarba() {
+      const servicoBarba = servicos.find(s => String(s.nome || s.name || '').toLowerCase().includes('barba')) || servicos[0];
+      const idAlvo = servicoBarba ? String(servicoBarba.id) : '';
+      const textoModelo = estiloBarbaSelecionado ? `Selecionado: ${estiloBarbaSelecionado}` : 'Toque em um modelo para destacar';
+
+      return `
+        <div class="pt-2 border-t border-white/10 flex items-center justify-between gap-3">
+          <span id="status-modelo-barba" class="text-[11px] text-zinc-400 truncate">${textoModelo}</span>
+          <button
+            type="button"
+            onclick="agendarBarbaComModelo('${idAlvo}')"
+            class="px-4 py-2.5 rounded-xl bg-gold hover:bg-goldHover text-black font-extrabold text-xs transition shrink-0"
+          >
+            Agendar Barba &rarr;
+          </button>
+        </div>
+      `;
+    }
+
+    function selecionarModeloBarba(nomeModelo) {
+      estiloBarbaSelecionado = nomeModelo;
+
+      document.querySelectorAll('[data-barba-opcao]').forEach((btn) => {
+        const ativo = btn.getAttribute('data-barba-opcao') === nomeModelo;
+        btn.classList.toggle('bg-gold', ativo);
+        btn.classList.toggle('text-black', ativo);
+        btn.classList.toggle('border-gold', ativo);
+        btn.classList.toggle('bg-bgBase', !ativo);
+        btn.classList.toggle('text-zinc-200', !ativo);
+        btn.classList.toggle('border-white/10', !ativo);
+      });
+
+      const inputEstilo = document.getElementById('estilo-barba-escolhido');
+      if (inputEstilo) inputEstilo.value = nomeModelo;
+
+      const statusEl = document.getElementById('status-modelo-barba');
+      if (statusEl) statusEl.textContent = `Selecionado: ${nomeModelo}`;
+    }
+
+    function agendarBarbaComModelo(idServico) {
+      const servicoBarba = servicos.find(s => String(s.id) === String(idServico))
+        || servicos.find(s => String(s.nome || s.name || '').toLowerCase().includes('barba'))
+        || servicos[0];
+
+      if (servicoBarba) {
+        escolherDaVitrineEAgendar(servicoBarba.id);
+      } else {
+        fecharVitrineCategoria();
+        irParaTela(1);
+      }
     }
 
     // --- VITRINES INTERATIVAS DOS CARDS DA CAPA (PRODUTOS / BARBA / CORTES) ---
@@ -490,45 +839,18 @@
           </div>
         `).join('');
       } else if (tipo === 'barba') {
-        tituloEl.textContent = 'Serviços de Barba';
-        subEl.textContent = 'Toque em um serviço para agendar seu horário';
-        const listaBarba = servicos.filter(s => String(s.nome || s.name || '').toLowerCase().includes('barba'));
-        box.innerHTML = listaBarba.map(s => renderizarCardVitrineServico(s)).join('');
+        tituloEl.textContent = 'Barba';
+        subEl.textContent = 'Escolha entre Estilos ou Cavanhaque & Bigode';
+        box.innerHTML = `<div id="vitrine-barba-container"></div>`;
+        renderizarVitrineBarba('estilos');
       } else if (tipo === 'cortes') {
         tituloEl.textContent = 'Cortes & Estilos';
-        subEl.textContent = 'Toque em um corte para agendar seu horário';
-        const listaCortes = servicos.filter(s => {
-          const n = String(s.nome || s.name || '').toLowerCase();
-          return n.includes('corte') || n.includes('navalhado') || n.includes('pezinho') || n.includes('nevou') || n.includes('luzes') || n.includes('alisamento') || n.includes('plástica');
-        });
-        box.innerHTML = listaCortes.map(s => renderizarCardVitrineServico(s)).join('');
+        subEl.textContent = 'Arraste ou use os botões para ver os estilos';
+        box.innerHTML = renderizarCarrosselCortes();
       }
 
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-    }
-
-    function renderizarCardVitrineServico(s) {
-      const idStr = String(s.id);
-      const nome = s.nome || s.name;
-      const preco = s.preco ?? s.price ?? 0;
-      const dur = s.duracao ?? s.duration ?? 30;
-      return `
-        <div class="bg-bgBase border border-white/10 rounded-xl p-3.5 flex items-center justify-between gap-3">
-          <div>
-            <div class="flex items-center gap-2">
-              <p class="font-bold text-white text-sm">${nome}</p>
-              <span class="text-[10px] px-2 py-0.5 rounded bg-white/5 text-zinc-400">${dur} min</span>
-            </div>
-            ${s.descricao ? `<p class="text-zinc-400 mt-0.5">${s.descricao}</p>` : ''}
-            <p class="text-gold font-extrabold text-sm mt-1">${formatarMoeda(preco)}</p>
-          </div>
-          <button type="button" onclick="escolherDaVitrineEAgendar('${idStr}')"
-            class="px-3.5 py-2 rounded-lg bg-gold hover:bg-goldHover text-black font-bold transition shrink-0">
-            Agendar
-          </button>
-        </div>
-      `;
     }
 
     function escolherDaVitrineEAgendar(id) {
@@ -800,7 +1122,8 @@
       document.getElementById('resumo-tempo').textContent = `${duracao} min`;
 
       if (etapaAtual === 1) {
-        document.getElementById('resumo-detalhe').textContent = nome;
+        const detalhe = obterDetalheSelecionado();
+        document.getElementById('resumo-detalhe').textContent = detalhe ? `${nome} • ${detalhe}` : nome;
         btn.disabled = false;
         btn.innerHTML = 'Escolher Horário &rarr;';
       } else if (etapaAtual === 2) {
@@ -816,8 +1139,10 @@
     function preencherTelaConfirmacao() {
       const { preco, duracao, nome } = calcularTotais();
       const diaIso = diasDisponiveis[indiceDiaAtual].iso;
+      const detalhe = obterDetalheSelecionado();
+      const resumoServico = detalhe ? `${nome} (${detalhe})` : nome;
 
-      document.getElementById('conf-servicos').textContent = nome;
+      document.getElementById('conf-servicos').textContent = resumoServico;
       document.getElementById('conf-data-hora').textContent = `${diaIso.split('-').reverse().join('/')} às ${horarioSelecionado}`;
       document.getElementById('conf-duracao').textContent = `${duracao} min`;
       document.getElementById('conf-valor').textContent = formatarMoeda(preco);
@@ -833,6 +1158,8 @@
       const clienteTelefone = document.getElementById('cliente-telefone').value.trim();
       const diaIso = diasDisponiveis[indiceDiaAtual].iso;
       const { preco, duracao, nome } = calcularTotais();
+      const detalhe = obterDetalheSelecionado();
+      const nomeFinalServico = detalhe ? `${nome} (${detalhe})` : nome;
 
       localStorage.setItem('barber_cliente_nome', clienteNome);
       localStorage.setItem('barber_cliente_tel', clienteTelefone);
@@ -842,7 +1169,9 @@
         clienteTelefone,
         servicoId: servicoSelecionadoId,
         servicoIds: [servicoSelecionadoId],
-        servicoNome: nome,
+        servicoNome: nomeFinalServico,
+        estiloBarba: estiloBarbaSelecionado || undefined,
+        estiloCorte: estiloCorteSelecionado || undefined,
         barbeiroId: barbeiroUnico?.id || '1',
         data: diaIso,
         horario: horarioSelecionado,
@@ -880,12 +1209,12 @@
 
         const dataBr = diaIso.split('-').reverse().join('/');
         document.getElementById('sucesso-texto').textContent =
-          `${nome} marcado para ${dataBr} às ${horarioSelecionado}.`;
+          `${nomeFinalServico} marcado para ${dataBr} às ${horarioSelecionado}.`;
 
         const msgWpp = encodeURIComponent(
           `Olá! Acabei de agendar pelo BarberPro:\n` +
           `• Cliente: ${clienteNome}\n` +
-          `• Serviço: ${nome}\n` +
+          `• Serviço: ${nomeFinalServico}\n` +
           `• Data/Hora: ${dataBr} às ${horarioSelecionado}\n` +
           `• Total: ${formatarMoeda(preco)}`
         );
