@@ -16,6 +16,7 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 const ARQUIVO_BACKUP = path.join(__dirname, '..', 'agendamentos-local.json');
+const VALOR_MULTA_FALTA = 25;
 
 function lerBackupLocal(): any[] {
   try {
@@ -55,6 +56,11 @@ const CATALOGO_15 = [
 function horaParaMinutos(hhmm: string): number {
   const [h, m] = String(hhmm || '00:00').split(':').map(Number);
   return (h || 0) * 60 + (m || 0);
+}
+
+function telefoneChave(tel: string): string {
+  const digitos = String(tel || '').replace(/\D/g, '');
+  return digitos.length >= 8 ? digitos.slice(-8) : digitos;
 }
 
 async function garantirCatalogoNoBanco(): Promise<any[]> {
@@ -138,6 +144,9 @@ app.get('/servicos', listarServicos);
 
 async function obterTodosAgendamentosUnificados(): Promise<any[]> {
   let doBanco: any[] = [];
+  const locais = lerBackupLocal();
+  const mapaLocal = new Map(locais.map((item) => [String(item.id), item]));
+
   try {
     const lista: any[] = await db.appointment.findMany({
       include: {
@@ -148,6 +157,7 @@ async function obterTodosAgendamentosUnificados(): Promise<any[]> {
     });
 
     doBanco = lista.map((a: any) => {
+      const extraLocal = mapaLocal.get(String(a.id)) || {};
       const inicio = new Date(a.startTime);
       const fim = a.endTime ? new Date(a.endTime) : new Date(inicio.getTime() + 30 * 60000);
       const isoDate = inicio.toISOString().split('T')[0];
@@ -155,35 +165,41 @@ async function obterTodosAgendamentosUnificados(): Promise<any[]> {
       const duracaoMin = Math.max(10, Math.round((fim.getTime() - inicio.getTime()) / 60000));
 
       const itensPivot: any[] = Array.isArray(a.services) ? a.services : [];
-      const nomesServicos = itensPivot.length
-        ? itensPivot.map((item: any) => item.service?.name).filter(Boolean).join(' + ')
-        : a.service?.name || a.notes || 'Serviço';
+      const nomesServicos = extraLocal.servicoNome
+        || (itensPivot.length
+          ? itensPivot.map((item: any) => item.service?.name).filter(Boolean).join(' + ')
+          : a.service?.name || a.notes || 'Serviço');
 
-      const totalPrice = itensPivot.length
+      const totalPrice = extraLocal.valorTotal !== undefined
+        ? Number(extraLocal.valorTotal)
+        : itensPivot.length
         ? itensPivot.reduce((acc: number, item: any) => acc + Number(item.service?.price || 0), 0)
         : Number(a.service?.price || a.totalPrice || 0);
 
       return {
         id: String(a.id),
-        clienteNome: a.clientName || 'Cliente',
-        clienteTelefone: a.clientPhone || '',
+        clienteNome: a.clientName || extraLocal.clienteNome || 'Cliente',
+        clienteTelefone: a.clientPhone || extraLocal.clienteTelefone || '',
         servicoNome: nomesServicos,
         barbeiroId: a.barberId || '1',
         data: isoDate,
         date: isoDate,
         horario: horaStr,
-        status: a.status || 'CONFIRMED',
+        status: extraLocal.status || a.status || 'CONFIRMED',
         duracaoTotal: duracaoMin,
         duration: duracaoMin,
         valorTotal: totalPrice,
         totalPrice,
+        criadoEm: extraLocal.criadoEm || a.createdAt || null,
+        taxaFaltaValor: Number(extraLocal.taxaFaltaValor || 0),
+        taxaQuitada: Boolean(extraLocal.taxaQuitada),
+        multaAplicada: Number(extraLocal.multaAplicada || 0),
       };
     });
   } catch {
     doBanco = [];
   }
 
-  const locais = lerBackupLocal();
   const idsBanco = new Set(doBanco.map((x) => x.id));
   const apenasLocais = locais.filter((x) => !idsBanco.has(String(x.id)));
 
@@ -203,17 +219,70 @@ async function listarAgendamentos(req: Request, res: Response) {
 app.get('/api/agendamentos', listarAgendamentos);
 app.get('/agendamentos', listarAgendamentos);
 
-app.get('/api/meus-agendamentos', async (req: Request, res: Response) => {
-  const telBusca = String(req.query.telefone || '').replace(/\D/g, '');
-  if (telBusca.length < 8) {
-    return res.status(400).json({ error: 'Informe um telefone válido.' });
+app.get('/api/taxa-pendente', async (req: Request, res: Response) => {
+  const chave = telefoneChave(String(req.query.telefone || ''));
+  if (chave.length < 8) {
+    return res.json({ pendente: false, valor: 0 });
   }
+
   const todos = await obterTodosAgendamentosUnificados();
-  const meus = todos.filter((item) => {
-    const telItem = String(item.clienteTelefone || '').replace(/\D/g, '');
-    return item.status !== 'CANCELADO' && telItem.endsWith(telBusca.slice(-8));
+  const temFaltaAberta = todos.some((item) => {
+    return (
+      item.status === 'NO_SHOW' &&
+      !item.taxaQuitada &&
+      telefoneChave(item.clienteTelefone) === chave
+    );
   });
-  return res.json(meus);
+
+  return res.json({
+    pendente: temFaltaAberta,
+    valor: temFaltaAberta ? VALOR_MULTA_FALTA : 0,
+  });
+});
+
+app.post('/api/agendamentos/:id/falta', async (req: Request, res: Response) => {
+  const { id } = req.params;
+  try {
+    await db.appointment.update({
+      where: { id },
+      data: { status: 'NO_SHOW' },
+    });
+  } catch (_) {}
+
+  const todos = await obterTodosAgendamentosUnificados();
+  const alvo = todos.find((x) => String(x.id) === String(id));
+  const backupAtual = lerBackupLocal();
+  const idx = backupAtual.findIndex((x) => String(x.id) === String(id));
+
+  if (idx !== -1) {
+    backupAtual[idx] = {
+      ...backupAtual[idx],
+      status: 'NO_SHOW',
+      taxaFaltaValor: VALOR_MULTA_FALTA,
+      taxaQuitada: false,
+    };
+  } else if (alvo) {
+    backupAtual.push({
+      ...alvo,
+      status: 'NO_SHOW',
+      taxaFaltaValor: VALOR_MULTA_FALTA,
+      taxaQuitada: false,
+    });
+  }
+
+  salvarBackupLocal(backupAtual);
+  return res.json({ ok: true, valor: VALOR_MULTA_FALTA });
+});
+
+app.post('/api/agendamentos/:id/perdoar', async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const backupAtual = lerBackupLocal().map((item) =>
+    String(item.id) === String(id)
+      ? { ...item, taxaQuitada: true, taxaFaltaValor: 0 }
+      : item
+  );
+  salvarBackupLocal(backupAtual);
+  return res.json({ ok: true });
 });
 
 async function criarAgendamento(req: Request, res: Response) {
@@ -235,13 +304,12 @@ async function criarAgendamento(req: Request, res: Response) {
     }
 
     const duracaoFinal = Number(duracaoTotal) || 30;
-    const precoFinal = Number(valorTotal) || 0;
     const iniNovo = horaParaMinutos(horario);
     const fimNovo = iniNovo + duracaoFinal;
 
     const existentes = await obterTodosAgendamentosUnificados();
     const conflito = existentes.some((a) => {
-      if (a.status === 'CANCELADO' || a.data !== data) return false;
+      if (a.status === 'CANCELADO' || a.status === 'NO_SHOW' || a.data !== data) return false;
       const iniEx = horaParaMinutos(a.horario);
       const fimEx = iniEx + (Number(a.duracaoTotal) || 30);
       return iniNovo < fimEx && fimNovo > iniEx;
@@ -250,6 +318,23 @@ async function criarAgendamento(req: Request, res: Response) {
     if (conflito) {
       return res.status(409).json({ error: 'Este horário já está agendado! Escolha outro.' });
     }
+
+    const chaveTel = telefoneChave(clienteTelefone || '');
+    const temMultaPendente =
+      chaveTel.length >= 8 &&
+      existentes.some(
+        (item) =>
+          item.status === 'NO_SHOW' &&
+          !item.taxaQuitada &&
+          telefoneChave(item.clienteTelefone) === chaveTel
+      );
+
+    const multaAplicada = temMultaPendente ? VALOR_MULTA_FALTA : 0;
+    const precoBase = Number(valorTotal) || 0;
+    const precoFinal = precoBase + multaAplicada;
+    const servicoNomeFinal = temMultaPendente
+      ? `${servicoNome || 'Serviço'} + Multa falta anterior (R$ ${VALOR_MULTA_FALTA},00)`
+      : servicoNome || 'Serviço';
 
     let idGerado = `ag-${Date.now()}`;
 
@@ -279,12 +364,8 @@ async function criarAgendamento(req: Request, res: Response) {
           status: 'CONFIRMED',
           barber: { connect: { id: barbeiro.id } },
         };
-        if (shop) {
-          dadosPrisma.shop = { connect: { id: shop.id } };
-        }
-        if (primeiroServico) {
-          dadosPrisma.service = { connect: { id: primeiroServico.id } };
-        }
+        if (shop) dadosPrisma.shop = { connect: { id: shop.id } };
+        if (primeiroServico) dadosPrisma.service = { connect: { id: primeiroServico.id } };
 
         const criado = await db.appointment.create({ data: dadosPrisma });
         idGerado = String(criado.id);
@@ -308,7 +389,7 @@ async function criarAgendamento(req: Request, res: Response) {
       id: idGerado,
       clienteNome: clienteNome || 'Cliente',
       clienteTelefone: clienteTelefone || '',
-      servicoNome: servicoNome || 'Serviço',
+      servicoNome: servicoNomeFinal,
       barbeiroId: '1',
       data,
       date: data,
@@ -318,9 +399,22 @@ async function criarAgendamento(req: Request, res: Response) {
       duration: duracaoFinal,
       valorTotal: precoFinal,
       totalPrice: precoFinal,
+      multaAplicada,
+      criadoEm: new Date().toISOString(),
     };
 
-    const backupAtual = lerBackupLocal();
+    const backupAtual = lerBackupLocal().map((item) => {
+      if (
+        temMultaPendente &&
+        item.status === 'NO_SHOW' &&
+        !item.taxaQuitada &&
+        telefoneChave(item.clienteTelefone) === chaveTel
+      ) {
+        return { ...item, taxaQuitada: true };
+      }
+      return item;
+    });
+
     backupAtual.push(registro);
     salvarBackupLocal(backupAtual);
 
@@ -336,6 +430,48 @@ app.post('/agendamentos', criarAgendamento);
 
 async function cancelarAgendamento(req: Request, res: Response) {
   const { id } = req.params;
+  const origemCliente = String(req.query.origem || '') === 'cliente';
+  const todos = await obterTodosAgendamentosUnificados();
+  const alvo = todos.find((x) => String(x.id) === String(id));
+
+  let gerouMultaTardia = false;
+
+  if (origemCliente && alvo) {
+    const agora = Date.now();
+    const criadoMs = alvo.criadoEm ? new Date(alvo.criadoEm).getTime() : 0;
+    const dentroJanela15Min = criadoMs > 0 && agora - criadoMs <= 15 * 60 * 1000;
+
+    const inicioHorarioMs = new Date(`${alvo.data}T${alvo.horario}:00`).getTime();
+    const antecedencia2h = !Number.isNaN(inicioHorarioMs) && inicioHorarioMs - agora >= 2 * 60 * 60 * 1000;
+
+    if (!dentroJanela15Min && !antecedencia2h) {
+      gerouMultaTardia = true;
+    }
+  }
+
+  if (gerouMultaTardia && alvo) {
+    try {
+      await db.appointment.update({
+        where: { id },
+        data: { status: 'NO_SHOW' },
+      });
+    } catch (_) {}
+
+    const backupAtual = lerBackupLocal();
+    const idx = backupAtual.findIndex((x) => String(x.id) === String(id));
+    const atualizado = {
+      ...alvo,
+      status: 'NO_SHOW',
+      taxaFaltaValor: VALOR_MULTA_FALTA,
+      taxaQuitada: false,
+    };
+    if (idx !== -1) backupAtual[idx] = atualizado;
+    else backupAtual.push(atualizado);
+    salvarBackupLocal(backupAtual);
+
+    return res.json({ ok: true, gerouMulta: true, valorMulta: VALOR_MULTA_FALTA });
+  }
+
   try {
     if (db.appointmentService) {
       try {
@@ -347,7 +483,7 @@ async function cancelarAgendamento(req: Request, res: Response) {
 
   const backupAtual = lerBackupLocal().filter((x) => String(x.id) !== String(id));
   salvarBackupLocal(backupAtual);
-  return res.json({ ok: true });
+  return res.json({ ok: true, gerouMulta: false });
 }
 
 app.delete('/api/agendamentos/:id', cancelarAgendamento);
@@ -364,7 +500,7 @@ app.get('/availability', async (req: Request, res: Response) => {
   if (!date) return res.json(base);
 
   const todos = await obterTodosAgendamentosUnificados();
-  const doDia = todos.filter((a) => a.status !== 'CANCELADO' && a.data === date);
+  const doDia = todos.filter((a) => a.status !== 'CANCELADO' && a.status !== 'NO_SHOW' && a.data === date);
 
   const livres = base.filter((h) => {
     const s = horaParaMinutos(h);

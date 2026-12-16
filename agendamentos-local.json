@@ -73,20 +73,5 @@
     "duration": 25,
     "valorTotal": 35,
     "totalPrice": 35
-  },
-  {
-    "id": "cd720978-6428-422d-8f0f-1dff46e597c4",
-    "clienteNome": "aaaaaaaaaaaaaaaaaaaa",
-    "clienteTelefone": "(13) 24354-0000",
-    "servicoNome": "Corte degrade tradicional",
-    "barbeiroId": "1",
-    "data": "2026-12-16",
-    "date": "2026-12-16",
-    "horario": "18:30",
-    "status": "CONFIRMED",
-    "duracaoTotal": 30,
-    "duration": 30,
-    "valorTotal": 40,
-    "totalPrice": 40
   }
 ]

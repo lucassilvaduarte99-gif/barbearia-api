@@ -35,13 +35,11 @@
   <header class="sticky top-0 z-30 bg-bgBase/95 backdrop-blur-md border-b border-white/5">
     <div class="max-w-lg mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <!-- Botão Voltar (aparece nas Telas 1, 2 e 3) -->
         <button type="button" id="btn-voltar-etapa" onclick="voltarEtapa()"
           class="hidden w-9 h-9 shrink-0 rounded-xl bg-bgCard border border-white/10 hover:border-gold text-gold font-bold flex items-center justify-center transition">
           &larr;
         </button>
 
-        <!-- Marca BarberPro (aparece na Capa - Tela 0) -->
         <div id="marca-capa" class="flex items-center gap-2.5">
           <div class="w-9 h-9 shrink-0 rounded-xl bg-gold/10 border border-gold/40 flex items-center justify-center text-gold font-black text-base">
             B
@@ -49,7 +47,6 @@
           <span class="font-black tracking-tight text-lg text-white">BARBER<span class="text-gold">PRO</span></span>
         </div>
 
-        <!-- Título do Passo (aparece nas Telas 1, 2 e 3) -->
         <div id="titulo-etapa-box" class="hidden truncate">
           <p id="header-subtitulo" class="text-[10px] uppercase tracking-widest text-gold font-semibold">Passo 1 de 3</p>
           <h1 id="header-titulo" class="text-sm font-bold text-white truncate">Escolha o Serviço</h1>
@@ -64,7 +61,6 @@
       </div>
     </div>
 
-    <!-- Barra de Progresso (oculta na Capa, visível nos 3 passos) -->
     <div id="barra-progresso-box" class="hidden max-w-lg mx-auto px-4 pb-2.5">
       <div class="grid grid-cols-3 gap-1.5">
         <div id="prog-1" class="h-1 rounded-full bg-gold transition-all"></div>
@@ -78,7 +74,6 @@
 
     <!-- ==================== TELA 0: CAPA ESTILO STREAMING ==================== -->
     <section id="tela-0" class="space-y-5">
-      <!-- Título e Subtítulo -->
       <div class="space-y-1">
         <h1 class="text-2xl font-extrabold tracking-tight text-white">
           Serviços <span class="text-gold">&amp; Produtos</span>
@@ -86,10 +81,7 @@
         <p class="text-xs text-zinc-400">Escolha uma opção para começar ou explorar o estilo.</p>
       </div>
 
-      <!-- Grade 2x2 de Cards Estilo Streaming -->
       <div class="grid grid-cols-2 gap-3.5 items-stretch">
-
-        <!-- CARD 1: AGENDAR HORÁRIO (Destaque Dourado) -->
         <div onclick="irParaTela(1)"
           class="group cursor-pointer relative h-64 rounded-2xl overflow-hidden border-2 border-gold shadow-lg shadow-gold/10 bg-bgCard flex flex-col justify-between p-3.5 active:scale-[0.98] transition">
           <img src="https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=600&q=80"
@@ -114,7 +106,6 @@
           </div>
         </div>
 
-        <!-- CARD 2: PRODUTOS DO BARBEIRO -->
         <div onclick="abrirVitrineCategoria('produtos')"
           class="group cursor-pointer relative h-64 rounded-2xl overflow-hidden border border-white/10 hover:border-gold/50 bg-bgCard flex flex-col justify-between p-3.5 active:scale-[0.98] transition">
           <img src="https://images.unsplash.com/photo-1621607512214-68297480165e?auto=format&fit=crop&w=600&q=80"
@@ -134,7 +125,6 @@
           </div>
         </div>
 
-        <!-- CARD 3: BARBA -->
         <div onclick="abrirVitrineCategoria('barba')"
           class="group cursor-pointer relative h-64 rounded-2xl overflow-hidden border border-white/10 hover:border-gold/50 bg-bgCard flex flex-col justify-between p-3.5 active:scale-[0.98] transition">
           <img src="https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=600&q=80"
@@ -154,7 +144,6 @@
           </div>
         </div>
 
-        <!-- CARD 4: CORTES -->
         <div onclick="abrirVitrineCategoria('cortes')"
           class="group cursor-pointer relative h-64 rounded-2xl overflow-hidden border border-white/10 hover:border-gold/50 bg-bgCard flex flex-col justify-between p-3.5 active:scale-[0.98] transition">
           <img src="https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=600&q=80"
@@ -173,11 +162,10 @@
             </div>
           </div>
         </div>
-
       </div>
     </section>
 
-    <!-- ==================== TELA 1: SOMENTE SERVIÇOS (SELEÇÃO ÚNICA) ==================== -->
+    <!-- ==================== TELA 1: SOMENTE SERVIÇOS ==================== -->
     <section id="tela-1" class="hidden space-y-4">
       <div class="flex items-center justify-between">
         <p class="text-xs text-zinc-400">Escolha o serviço desejado para continuar:</p>
@@ -221,7 +209,6 @@
         </button>
       </div>
 
-      <!-- Horários Livres Divididos por Período -->
       <div id="grade-horarios" class="space-y-4 pt-1"></div>
     </section>
 
@@ -244,10 +231,19 @@
           <span class="text-zinc-400">Duração Estimada</span>
           <span id="conf-duracao" class="font-medium text-zinc-200">0 min</span>
         </div>
+        <div id="linha-multa-pendente" class="hidden justify-between text-amber-400">
+          <span>Multa por falta anterior</span>
+          <span class="font-bold">+ R$ 25,00</span>
+        </div>
         <div class="flex justify-between pt-2.5 border-t border-white/5 text-base">
           <span class="text-zinc-300 font-semibold">Valor Total</span>
           <span id="conf-valor" class="font-extrabold text-gold">R$ 0,00</span>
         </div>
+      </div>
+
+      <div id="alerta-multa-cliente" class="hidden rounded-xl bg-amber-500/10 border border-amber-500/35 p-3.5 text-xs text-amber-200 space-y-1">
+        <p class="font-bold text-amber-400">Taxa de falta anterior detectada (+R$ 25,00)</p>
+        <p class="text-amber-200/90">Consta uma falta sem aviso prévio vinculada a este WhatsApp. O valor de R$ 25,00 foi somado automaticamente a este atendimento.</p>
       </div>
 
       <form id="form-agendamento" onsubmit="confirmarAgendamento(event)" class="space-y-3.5">
@@ -260,9 +256,14 @@
         </div>
         <div>
           <label class="block text-xs font-medium text-zinc-400 mb-1.5">Seu WhatsApp (salva seu histórico)</label>
-          <input type="tel" id="cliente-telefone" required placeholder="(16) 99999-9999" oninput="aplicarMascaraTelefone(this)"
+          <input type="tel" id="cliente-telefone" required placeholder="(16) 99999-9999"
+            oninput="aplicarMascaraTelefone(this); verificarTaxaPendenteCliente()"
             class="w-full bg-bgCard border border-white/10 focus:border-gold rounded-xl px-4 py-3 text-sm text-white outline-none transition" />
         </div>
+
+        <p class="text-[11px] text-zinc-400 leading-relaxed bg-white/5 rounded-xl p-3 border border-white/5">
+          Cancelamento gratuito até <strong class="text-zinc-200">15 min após agendar</strong> ou com <strong class="text-zinc-200">2h de antecedência</strong>. Faltas sem aviso geram multa de <strong class="text-gold">R$ 25,00</strong> no próximo corte.
+        </p>
 
         <button type="submit" id="btn-submit-agendamento"
           class="w-full py-3.5 rounded-xl font-bold text-sm bg-gold hover:bg-goldHover text-black transition active:scale-[0.99] shadow-lg shadow-gold/10 mt-2">
@@ -273,7 +274,7 @@
 
   </main>
 
-  <!-- Barra Inferior Fixa (somente Telas 1 e 2) -->
+  <!-- Barra Inferior Fixa -->
   <div id="barra-inferior" class="fixed bottom-0 inset-x-0 z-30 bg-bgCard/95 backdrop-blur-md border-t border-white/10 transition-transform duration-300 translate-y-full">
     <div class="max-w-lg mx-auto px-4 py-3.5 flex items-center justify-between gap-4">
       <div>
@@ -367,6 +368,7 @@
     let indiceDiaAtual = 0;
     let horarioSelecionado = '';
     let todosAgendamentosCache = [];
+    let multaPendenteAtual = 0;
 
     const CATALOGO_BARBA = {
       estilos: [
@@ -503,6 +505,7 @@
 
       if (etapaAtual === 3) {
         preencherTelaConfirmacao();
+        verificarTaxaPendenteCliente();
       }
 
       atualizarBarraInferior();
@@ -922,7 +925,7 @@
       const minutosAgora = agora.getHours() * 60 + agora.getMinutes();
 
       const ocupados = todosAgendamentosCache
-        .filter(a => a.status !== 'CANCELADO' && String(a.data || a.date || '').startsWith(isoData))
+        .filter(a => a.status !== 'CANCELADO' && a.status !== 'NO_SHOW' && String(a.data || a.date || '').startsWith(isoData))
         .map(a => {
           const horaStr = a.horario || a.hora || (a.dataHora ? String(a.dataHora).slice(11, 16) : '00:00');
           const ini = horaParaMinutos(horaStr);
@@ -1131,7 +1134,38 @@
       document.getElementById('conf-servicos').textContent = resumoServico;
       document.getElementById('conf-data-hora').textContent = `${diaIso.split('-').reverse().join('/')} às ${horarioSelecionado}`;
       document.getElementById('conf-duracao').textContent = `${duracao} min`;
-      document.getElementById('conf-valor').textContent = formatarMoeda(preco);
+
+      const linhaMulta = document.getElementById('linha-multa-pendente');
+      const alertaMulta = document.getElementById('alerta-multa-cliente');
+      if (multaPendenteAtual > 0) {
+        linhaMulta.classList.remove('hidden');
+        linhaMulta.classList.add('flex');
+        alertaMulta.classList.remove('hidden');
+      } else {
+        linhaMulta.classList.add('hidden');
+        linhaMulta.classList.remove('flex');
+        alertaMulta.classList.add('hidden');
+      }
+
+      document.getElementById('conf-valor').textContent = formatarMoeda(preco + multaPendenteAtual);
+    }
+
+    async function verificarTaxaPendenteCliente() {
+      const tel = document.getElementById('cliente-telefone').value;
+      if (somenteNumeros(tel).length < 8) {
+        multaPendenteAtual = 0;
+        if (etapaAtual === 3) preencherTelaConfirmacao();
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/taxa-pendente?telefone=${encodeURIComponent(tel)}`);
+        if (res.ok) {
+          const data = await res.json();
+          multaPendenteAtual = data.pendente ? Number(data.valor || 25) : 0;
+          if (etapaAtual === 3) preencherTelaConfirmacao();
+        }
+      } catch (_) {}
     }
 
     async function confirmarAgendamento(e) {
@@ -1187,25 +1221,32 @@
       }
 
       if (registroCriado) {
+        const valorCobradoFinal = Number(registroCriado.valorTotal ?? (preco + multaPendenteAtual));
+        const nomeServicoRegistrado = registroCriado.servicoNome || nomeFinalServico;
+
         todosAgendamentosCache.push({
           ...payload,
           id: registroCriado.id || `ag-${Date.now()}`,
+          servicoNome: nomeServicoRegistrado,
+          valorTotal: valorCobradoFinal,
+          criadoEm: registroCriado.criadoEm || new Date().toISOString(),
           status: 'CONFIRMED'
         });
 
         const dataBr = diaIso.split('-').reverse().join('/');
         document.getElementById('sucesso-texto').textContent =
-          `${nomeFinalServico} marcado para ${dataBr} às ${horarioSelecionado}.`;
+          `${nomeServicoRegistrado} marcado para ${dataBr} às ${horarioSelecionado}.`;
 
         const msgWpp = encodeURIComponent(
           `Olá! Acabei de agendar pelo BarberPro:\n` +
           `• Cliente: ${clienteNome}\n` +
-          `• Serviço: ${nomeFinalServico}\n` +
+          `• Serviço: ${nomeServicoRegistrado}\n` +
           `• Data/Hora: ${dataBr} às ${horarioSelecionado}\n` +
-          `• Total: ${formatarMoeda(preco)}`
+          `• Total: ${formatarMoeda(valorCobradoFinal)}`
         );
         document.getElementById('btn-whatsapp-comprovante').href = `https://wa.me/?text=${msgWpp}`;
 
+        multaPendenteAtual = 0;
         const modalSucesso = document.getElementById('modal-sucesso');
         modalSucesso.classList.remove('hidden');
         modalSucesso.classList.add('flex');
@@ -1250,6 +1291,17 @@
       renderizarHistoricoCliente(tel);
     }
 
+    function podeCancelarSemMulta(agendamento) {
+      const agora = Date.now();
+      const criadoMs = agendamento.criadoEm ? new Date(agendamento.criadoEm).getTime() : 0;
+      if (criadoMs > 0 && agora - criadoMs <= 15 * 60 * 1000) return true;
+
+      const inicioMs = new Date(`${agendamento.data}T${agendamento.horario}:00`).getTime();
+      if (!Number.isNaN(inicioMs) && inicioMs - agora >= 2 * 60 * 60 * 1000) return true;
+
+      return false;
+    }
+
     function renderizarHistoricoCliente(telefoneInput) {
       const container = document.getElementById('conteudo-historico');
       const telLimpo = somenteNumeros(telefoneInput);
@@ -1279,8 +1331,8 @@
       const agora = new Date();
       const hojeIso = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
 
-      const proximos = meus.filter(a => a.status !== 'CANCELADO' && String(a.data) >= hojeIso);
-      const anteriores = meus.filter(a => a.status === 'CANCELADO' || String(a.data) < hojeIso);
+      const proximos = meus.filter(a => a.status !== 'CANCELADO' && a.status !== 'NO_SHOW' && String(a.data) >= hojeIso);
+      const anteriores = meus.filter(a => a.status === 'CANCELADO' || a.status === 'NO_SHOW' || String(a.data) < hojeIso);
 
       let html = '';
 
@@ -1288,15 +1340,19 @@
         html += `<div class="space-y-2"><p class="text-[11px] font-bold uppercase tracking-wider text-gold">Próximos Horários</p>`;
         html += proximos.map(a => {
           const dataBr = String(a.data || '').split('-').reverse().join('/');
+          const gratuito = podeCancelarSemMulta(a);
           return `
             <div class="bg-bgBase border border-gold/30 rounded-xl p-3.5 flex items-center justify-between gap-3">
               <div>
                 <p class="font-bold text-white text-sm">${a.servicoNome || 'Serviço'}</p>
                 <p class="text-gold font-semibold mt-0.5">${dataBr} às ${a.horario}</p>
                 <p class="text-zinc-400 mt-0.5">${formatarMoeda(a.valorTotal)} • ${a.duracaoTotal || 30} min</p>
+                <p class="text-[10px] mt-1 ${gratuito ? 'text-emerald-400' : 'text-amber-400'}">
+                  ${gratuito ? 'Cancelamento gratuito disponível' : 'Fora do prazo gratuito (gera multa de R$ 25,00)'}
+                </p>
               </div>
-              <button type="button" onclick="cancelarPeloCliente('${String(a.id).replace(/'/g, "\\'")}')"
-                class="px-3 py-2 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 font-semibold transition">
+              <button type="button" onclick="cancelarPeloCliente('${String(a.id).replace(/'/g, "\\'")}', ${gratuito})"
+                class="px-3 py-2 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 font-semibold transition shrink-0">
                 Cancelar
               </button>
             </div>
@@ -1309,13 +1365,20 @@
         html += anteriores.map(a => {
           const dataBr = String(a.data || '').split('-').reverse().join('/');
           const cancelado = a.status === 'CANCELADO';
-          const nomeEscapado = String(a.servicoNome || '').replace(/'/g, "\\'");
+          const faltou = a.status === 'NO_SHOW';
+          const nomeEscapado = String(a.servicoNome || '').split('+ Multa')[0].trim().replace(/'/g, "\\'");
+          const badgeHtml = faltou
+            ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">${a.taxaQuitada ? 'Falta (Multa quitada)' : 'Falta (Multa R$ 25 pendente)'}</span>`
+            : cancelado
+              ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-red-500/15 text-red-400">Cancelado</span>'
+              : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">Concluído</span>';
+
           return `
             <div class="bg-bgBase/70 border border-white/5 rounded-xl p-3.5 flex items-center justify-between gap-3">
               <div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
                   <p class="font-semibold text-zinc-200">${a.servicoNome || 'Serviço'}</p>
-                  ${cancelado ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-red-500/15 text-red-400">Cancelado</span>' : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">Concluído</span>'}
+                  ${badgeHtml}
                 </div>
                 <p class="text-zinc-500 mt-0.5">${dataBr} às ${a.horario} • ${formatarMoeda(a.valorTotal)}</p>
               </div>
@@ -1343,13 +1406,26 @@
       irParaTela(2);
     }
 
-    async function cancelarPeloCliente(id) {
-      if (!confirm('Deseja cancelar este agendamento?')) return;
-      for (const rota of [`/api/agendamentos/${encodeURIComponent(id)}`, `/agendamentos/${encodeURIComponent(id)}`]) {
+    async function cancelarPeloCliente(id, gratuito) {
+      const msgConfirm = gratuito
+        ? 'Deseja cancelar este agendamento gratuitamente?'
+        : 'Este horário já está a menos de 2 horas (e passou dos 15 min de tolerância). Cancelar agora liberará a vaga, mas gerará uma multa de R$ 25,00 no seu próximo corte. Deseja continuar?';
+
+      if (!confirm(msgConfirm)) return;
+
+      for (const rota of [
+        `/api/agendamentos/${encodeURIComponent(id)}?origem=cliente`,
+        `/agendamentos/${encodeURIComponent(id)}?origem=cliente`
+      ]) {
         try {
           const res = await fetch(rota, { method: 'DELETE' });
           if (res.ok) {
-            todosAgendamentosCache = todosAgendamentosCache.filter(item => String(item.id) !== String(id));
+            const data = await res.json().catch(() => ({}));
+            if (data.gerouMulta) {
+              alert('Agendamento cancelado. A multa de R$ 25,00 foi registrada e será cobrada no próximo corte.');
+            }
+            const atualizados = await buscarPrimeiraRotaValida(['/api/agendamentos', '/agendamentos']);
+            if (atualizados) todosAgendamentosCache = atualizados;
             renderizarHistoricoCliente(document.getElementById('busca-telefone').value);
             if (etapaAtual === 2) renderizarGradeHorarios();
             return;

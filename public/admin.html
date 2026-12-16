@@ -7,11 +7,11 @@
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #0f172a; color: #f8fafc; padding: 24px; }
-    .container { max-width: 900px; margin: 0 auto; }
+    .container { max-width: 920px; margin: 0 auto; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; border-bottom: 1px solid #1e293b; padding-bottom: 16px; }
     h1 { margin: 0; font-size: 1.5rem; color: #fbbf24; }
     .controles { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    input[type="date"], button { padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 0.95rem; }
+    input[type="date"], button { padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 0.9rem; }
     button { cursor: pointer; font-weight: 600; transition: 0.2s; }
     button:hover { background: #334155; }
     .btn-hoje { background: #d97706; border-color: #d97706; color: #fff; }
@@ -23,9 +23,17 @@
     .resumo-card span { display: block; color: #94a3b8; font-size: 0.85rem; margin-bottom: 4px; }
     .resumo-card strong { font-size: 1.5rem; color: #fbbf24; }
     .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .card.noshow { border-color: #991b1b; background: #1e1b24; }
     .info h3 { margin: 0 0 6px; font-size: 1.1rem; color: #fff; }
     .info p { margin: 2px 0; color: #94a3b8; font-size: 0.92rem; }
-    .badge { display: inline-block; background: #065f46; color: #6ee7b7; padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; margin-top: 6px; }
+    .badge { display: inline-block; background: #065f46; color: #6ee7b7; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; margin-top: 6px; margin-right: 6px; }
+    .badge.falta { background: #7f1d1d; color: #fca5a5; }
+    .badge.quitada { background: #334155; color: #cbd5e1; }
+    .acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-falta { background: #d97706; border-color: #d97706; color: #fff; }
+    .btn-falta:hover { background: #b45309; }
+    .btn-perdoar { background: #0284c7; border-color: #0284c7; color: #fff; }
+    .btn-perdoar:hover { background: #0369a1; }
     .btn-cancelar { background: #dc2626; border-color: #dc2626; color: #fff; }
     .btn-cancelar:hover { background: #b91c1c; }
     .vazio { text-align: center; padding: 40px; color: #94a3b8; background: #1e293b; border-radius: 12px; }
@@ -71,10 +79,7 @@
 
     function dataHojeLocal() {
       const d = new Date();
-      const ano = d.getFullYear();
-      const mes = String(d.getMonth() + 1).padStart(2, '0');
-      const dia = String(d.getDate()).padStart(2, '0');
-      return `${ano}-${mes}-${dia}`;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
     inputData.value = dataHojeLocal();
@@ -114,43 +119,78 @@
         const res = await fetch(`/api/agendamentos${query}`);
         const dados = await res.json();
 
-        const ativos = Array.isArray(dados)
+        const visiveis = Array.isArray(dados)
           ? dados.filter(item => item.status !== 'CANCELADO')
           : [];
 
-        const soma = ativos.reduce((acc, item) => acc + Number(item.valorTotal || 0), 0);
-        totalClientesEl.textContent = String(ativos.length);
+        const confirmados = visiveis.filter(item => item.status !== 'NO_SHOW');
+        const soma = confirmados.reduce((acc, item) => acc + Number(item.valorTotal || 0), 0);
+        totalClientesEl.textContent = String(confirmados.length);
         totalFaturamentoEl.textContent = `R$ ${soma.toFixed(2).replace('.', ',')}`;
 
-        if (ativos.length === 0) {
+        if (visiveis.length === 0) {
           listaEl.innerHTML = '<div class="vazio">Nenhum agendamento encontrado para este filtro.</div>';
           return;
         }
 
-        ativos.sort((a, b) => {
+        visiveis.sort((a, b) => {
           const chaveA = `${a.data || ''}T${String(a.horario || '00:00').padStart(5, '0')}`;
           const chaveB = `${b.data || ''}T${String(b.horario || '00:00').padStart(5, '0')}`;
           return chaveA.localeCompare(chaveB);
         });
 
-        listaEl.innerHTML = ativos.map(item => `
-          <div class="card">
-            <div class="info">
-              <h3>${item.horario} — ${item.clienteNome || 'Cliente'}</h3>
-              <p><strong>Serviço:</strong> ${item.servicoNome || 'Serviço'} (${item.duracaoTotal || 30} min)</p>
-              <p><strong>Data:</strong> ${item.data} &bull; <strong>Telefone:</strong> ${item.clienteTelefone || 'Não informado'} &bull; <strong>Valor:</strong> R$ ${Number(item.valorTotal || 0).toFixed(2)}</p>
-              <span class="badge">${item.status || 'CONFIRMED'}</span>
+        listaEl.innerHTML = visiveis.map(item => {
+          const isNoShow = item.status === 'NO_SHOW';
+          const multaPendente = isNoShow && !item.taxaQuitada;
+          const idEsc = String(item.id).replace(/'/g, "\\'");
+
+          return `
+            <div class="card ${isNoShow ? 'noshow' : ''}">
+              <div class="info">
+                <h3>${item.horario} — ${item.clienteNome || 'Cliente'}</h3>
+                <p><strong>Serviço:</strong> ${item.servicoNome || 'Serviço'} (${item.duracaoTotal || 30} min)</p>
+                <p><strong>Data:</strong> ${item.data} &bull; <strong>Telefone:</strong> ${item.clienteTelefone || 'Não informado'} &bull; <strong>Valor:</strong> R$ ${Number(item.valorTotal || 0).toFixed(2)}</p>
+                ${isNoShow
+                  ? `<span class="badge falta">FALTOU (NO-SHOW)</span>
+                     <span class="badge ${multaPendente ? 'falta' : 'quitada'}">
+                       ${multaPendente ? 'Multa R$ 25,00 pendente' : 'Taxa quitada / perdoada'}
+                     </span>`
+                  : `<span class="badge">${item.status || 'CONFIRMED'}</span>`
+                }
+              </div>
+              <div class="acoes">
+                ${!isNoShow
+                  ? `<button class="btn-falta" onclick="marcarFalta('${idEsc}')">Faltou (+R$ 25)</button>`
+                  : multaPendente
+                    ? `<button class="btn-perdoar" onclick="perdoarTaxa('${idEsc}')">Perdoar Taxa</button>`
+                    : ''
+                }
+                <button class="btn-cancelar" onclick="cancelar('${idEsc}')">Cancelar Horário</button>
+              </div>
             </div>
-            <button class="btn-cancelar" onclick="cancelar('${String(item.id).replace(/'/g, "\\'")}')">Cancelar Horário</button>
-          </div>
-        `).join('');
+          `;
+        }).join('');
       } catch (err) {
         listaEl.innerHTML = '<div class="vazio">Erro ao carregar agendamentos.</div>';
       }
     }
 
+    async function marcarFalta(id) {
+      if (!confirm('Confirmar falta (No-Show)? Uma multa de R$ 25,00 será cobrada automaticamente no próximo corte deste número.')) return;
+      const res = await fetch(`/api/agendamentos/${encodeURIComponent(id)}/falta`, { method: 'POST' });
+      if (res.ok) carregarAgendamentos();
+      else alert('Erro ao registrar falta.');
+    }
+
+    async function perdoarTaxa(id) {
+      if (!confirm('Deseja perdoar/abonar a multa de R$ 25,00 deste cliente?')) return;
+      const res = await fetch(`/api/agendamentos/${encodeURIComponent(id)}/perdoar`, { method: 'POST' });
+      if (res.ok) carregarAgendamentos();
+      else alert('Erro ao perdoar taxa.');
+    }
+
     async function cancelar(id) {
-      if (!confirm('Deseja cancelar este agendamento e liberar o horário?')) return;
+      if (!confirm('Deseja remover este agendamento e liberar o horário sem multa?')) return;
       try {
         const res = await fetch(`/api/agendamentos/${encodeURIComponent(id)}`, { method: 'DELETE' });
         if (!res.ok) throw new Error();
