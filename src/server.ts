@@ -15,23 +15,40 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
-const ARQUIVO_BACKUP = path.join(__dirname, '..', 'agendamentos-local.json');
 const VALOR_MULTA_FALTA = 25;
+const PASTA_BACKUPS = path.join(__dirname, '..');
 
-function lerBackupLocal(): any[] {
+function normalizarSlug(raw: any): string {
+  const limpo = String(raw || 'barberpro')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9-_]/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  return limpo || 'barberpro';
+}
+
+function arquivoBackupLoja(slug: string): string {
+  return path.join(PASTA_BACKUPS, `backup-${normalizarSlug(slug)}.json`);
+}
+
+function lerBackupLocal(slug: string): any[] {
   try {
-    if (!fs.existsSync(ARQUIVO_BACKUP)) return [];
-    return JSON.parse(fs.readFileSync(ARQUIVO_BACKUP, 'utf-8'));
+    const arq = arquivoBackupLoja(slug);
+    if (!fs.existsSync(arq)) return [];
+    return JSON.parse(fs.readFileSync(arq, 'utf-8'));
   } catch {
     return [];
   }
 }
 
-function salvarBackupLocal(lista: any[]) {
+function salvarBackupLocal(slug: string, lista: any[]) {
   try {
-    fs.writeFileSync(ARQUIVO_BACKUP, JSON.stringify(lista, null, 2), 'utf-8');
+    fs.writeFileSync(arquivoBackupLoja(slug), JSON.stringify(lista, null, 2), 'utf-8');
   } catch (e) {
-    console.warn('Aviso ao gravar backup local:', e);
+    console.warn(`Aviso ao gravar backup local (${slug}):`, e);
   }
 }
 
@@ -63,62 +80,143 @@ function telefoneChave(tel: string): string {
   return digitos.length >= 8 ? digitos.slice(-8) : digitos;
 }
 
-async function garantirCatalogoNoBanco(): Promise<any[]> {
-  try {
-    let shop = db.shop ? await db.shop.findFirst() : null;
-    if (db.shop && !shop) {
-      shop = await db.shop.create({ data: { name: 'BarberPro Studio', slug: 'barberpro' } });
-    }
-
-    let barbeiro = await db.user.findFirst();
-    if (!barbeiro) {
-      const dadosUser: any = {
-        name: 'Barbeiro Principal',
-        email: 'admin@barberpro.com',
-        password: '123',
-        role: 'BARBER',
-      };
-      if (shop) dadosUser.shop = { connect: { id: shop.id } };
-      barbeiro = await db.user.create({ data: dadosUser });
-    }
-
-    const existentes: any[] = await db.service.findMany();
-    const nomesExistentes = new Set(existentes.map((s: any) => String(s.name || '').trim().toLowerCase()));
-
-    for (const item of CATALOGO_15) {
-      if (!nomesExistentes.has(item.name.toLowerCase())) {
-        const dadosServ: any = {
-          name: item.name,
-          description: item.description,
-          price: item.price,
-          duration: item.duration,
-          barber: { connect: { id: barbeiro.id } },
-        };
-        if (shop) dadosServ.shop = { connect: { id: shop.id } };
-        await db.service.create({ data: dadosServ });
-      }
-    }
-
-    const todos: any[] = await db.service.findMany({ orderBy: { price: 'asc' } });
-    return todos.map((s: any) => ({
-      id: s.id,
-      nome: s.name || s.nome,
-      name: s.name || s.nome,
-      descricao: s.description || s.descricao || '',
-      description: s.description || s.descricao || '',
-      preco: Number(s.price ?? s.preco ?? 0),
-      price: Number(s.price ?? s.preco ?? 0),
-      duracao: Number(s.duration ?? s.duracao ?? 30),
-      duration: Number(s.duration ?? s.duracao ?? 30),
-    }));
-  } catch {
-    return CATALOGO_15;
-  }
+function extrairSlugLoja(req: Request): string {
+  return normalizarSlug(req.query.loja || req.body?.loja || req.headers['x-loja-slug'] || 'barberpro');
 }
 
-async function listarBarbeiros(_req: Request, res: Response) {
+function tituloPorSlug(slug: string): string {
+  if (slug === 'barberpro') return 'BarberPro Studio';
+  return slug
+    .split('-')
+    .map((p) => (p ? p[0].toUpperCase() + p.slice(1) : ''))
+    .join(' ');
+}
+
+async function obterOuCriarContextoLoja(slugRaw: string, nomeOpcional?: string) {
+  const slug = normalizarSlug(slugRaw);
+  const nomeLoja = (nomeOpcional && String(nomeOpcional).trim()) || tituloPorSlug(slug);
+
+  if (!db.shop) {
+    return { slug, shop: null, barbeiro: null };
+  }
+
+  let shop = await db.shop.findFirst({ where: { slug } });
+  if (!shop) {
+    shop = await db.shop.create({
+      data: { name: nomeLoja, slug },
+    });
+  } else if (nomeOpcional && String(nomeOpcional).trim() && shop.name !== String(nomeOpcional).trim()) {
+    shop = await db.shop.update({
+      where: { id: shop.id },
+      data: { name: String(nomeOpcional).trim() },
+    });
+  }
+
+  let barbeiro = await db.user.findFirst({ where: { shopId: shop.id } });
+  if (!barbeiro) {
+    barbeiro = await db.user.create({
+      data: {
+        name: `Barbeiro — ${shop.name}`,
+        email: `admin+${slug}@barberpro.com`,
+        password: '123',
+        role: 'BARBER',
+        shop: { connect: { id: shop.id } },
+      },
+    });
+  }
+
+  return { slug, shop, barbeiro };
+}
+
+async function garantirCatalogoDaLoja(slugRaw: string, nomeOpcional?: string): Promise<{ loja: any; servicos: any[] }> {
+  const slug = normalizarSlug(slugRaw);
   try {
-    const users: any[] = await db.user.findMany();
+    const { shop, barbeiro } = await obterOuCriarContextoLoja(slug, nomeOpcional);
+
+    if (shop && barbeiro) {
+      const existentes: any[] = await db.service.findMany({ where: { shopId: shop.id } });
+      const nomesExistentes = new Set(existentes.map((s: any) => String(s.name || '').trim().toLowerCase()));
+
+      for (const item of CATALOGO_15) {
+        if (!nomesExistentes.has(item.name.toLowerCase())) {
+          await db.service.create({
+            data: {
+              name: item.name,
+              description: item.description,
+              price: item.price,
+              duration: item.duration,
+              barber: { connect: { id: barbeiro.id } },
+              shop: { connect: { id: shop.id } },
+            },
+          });
+        }
+      }
+
+      const todos: any[] = await db.service.findMany({
+        where: { shopId: shop.id },
+        orderBy: { price: 'asc' },
+      });
+
+      return {
+        loja: { id: shop.id, slug: shop.slug, nome: shop.name },
+        servicos: todos.map((s: any) => ({
+          id: s.id,
+          nome: s.name || s.nome,
+          name: s.name || s.nome,
+          descricao: s.description || s.descricao || '',
+          description: s.description || s.descricao || '',
+          preco: Number(s.price ?? s.preco ?? 0),
+          price: Number(s.price ?? s.preco ?? 0),
+          duracao: Number(s.duration ?? s.duracao ?? 30),
+          duration: Number(s.duration ?? s.duracao ?? 30),
+        })),
+      };
+    }
+  } catch (e) {
+    console.warn(`Fallback catálogo (${slug}):`, e);
+  }
+
+  return {
+    loja: { id: slug, slug, nome: (nomeOpcional && String(nomeOpcional).trim()) || tituloPorSlug(slug) },
+    servicos: CATALOGO_15,
+  };
+}
+
+// Listar e cadastrar barbearias no mesmo sistema
+app.get('/api/lojas', async (_req: Request, res: Response) => {
+  try {
+    if (!db.shop) return res.json([{ slug: 'barberpro', nome: 'BarberPro Studio' }]);
+    const shops: any[] = await db.shop.findMany({ orderBy: { createdAt: 'asc' } });
+    return res.json(shops.map((s: any) => ({ id: s.id, slug: s.slug, nome: s.name })));
+  } catch {
+    return res.json([{ slug: 'barberpro', nome: 'BarberPro Studio' }]);
+  }
+});
+
+app.post('/api/lojas', async (req: Request, res: Response) => {
+  const { slug, nome } = req.body || {};
+  if (!slug && !nome) {
+    return res.status(400).json({ error: 'Informe o nome ou slug da barbearia.' });
+  }
+  const slugFinal = normalizarSlug(slug || nome);
+  const { loja } = await garantirCatalogoDaLoja(slugFinal, nome);
+  return res.status(201).json(loja);
+});
+
+app.get('/api/loja-info', async (req: Request, res: Response) => {
+  const slug = extrairSlugLoja(req);
+  const nomeParam = req.query.nome ? String(req.query.nome) : undefined;
+  const { loja } = await garantirCatalogoDaLoja(slug, nomeParam);
+  return res.json(loja);
+});
+
+async function listarBarbeiros(req: Request, res: Response) {
+  const slug = extrairSlugLoja(req);
+  try {
+    const { shop } = await obterOuCriarContextoLoja(slug);
+    const users: any[] = shop
+      ? await db.user.findMany({ where: { shopId: shop.id } })
+      : await db.user.findMany();
     if (!users.length) return res.json([{ id: '1', nome: 'Barbeiro Principal', name: 'Barbeiro Principal' }]);
     return res.json(users.map((u: any) => ({
       id: u.id,
@@ -134,21 +232,27 @@ async function listarBarbeiros(_req: Request, res: Response) {
 app.get('/api/barbeiros', listarBarbeiros);
 app.get('/barbeiros', listarBarbeiros);
 
-async function listarServicos(_req: Request, res: Response) {
-  const lista = await garantirCatalogoNoBanco();
-  return res.json(lista);
+async function listarServicos(req: Request, res: Response) {
+  const slug = extrairSlugLoja(req);
+  const { servicos } = await garantirCatalogoDaLoja(slug);
+  return res.json(servicos);
 }
 
 app.get('/api/servicos', listarServicos);
 app.get('/servicos', listarServicos);
 
-async function obterTodosAgendamentosUnificados(): Promise<any[]> {
+async function obterTodosAgendamentosUnificados(slugRaw: string): Promise<any[]> {
+  const slug = normalizarSlug(slugRaw);
   let doBanco: any[] = [];
-  const locais = lerBackupLocal();
+  const locais = lerBackupLocal(slug);
   const mapaLocal = new Map(locais.map((item) => [String(item.id), item]));
 
   try {
+    const { shop } = await obterOuCriarContextoLoja(slug);
+    const whereClause = shop ? { shopId: shop.id } : {};
+
     const lista: any[] = await db.appointment.findMany({
+      where: whereClause,
       include: {
         service: true,
         services: { include: { service: true } },
@@ -178,6 +282,7 @@ async function obterTodosAgendamentosUnificados(): Promise<any[]> {
 
       return {
         id: String(a.id),
+        loja: slug,
         clienteNome: a.clientName || extraLocal.clienteNome || 'Cliente',
         clienteTelefone: a.clientPhone || extraLocal.clienteTelefone || '',
         servicoNome: nomesServicos,
@@ -211,8 +316,9 @@ async function obterTodosAgendamentosUnificados(): Promise<any[]> {
 }
 
 async function listarAgendamentos(req: Request, res: Response) {
+  const slug = extrairSlugLoja(req);
   const { data } = req.query as Record<string, string>;
-  const todos = await obterTodosAgendamentosUnificados();
+  const todos = await obterTodosAgendamentosUnificados(slug);
   return res.json(todos.filter((item) => !data || item.data === data));
 }
 
@@ -220,12 +326,13 @@ app.get('/api/agendamentos', listarAgendamentos);
 app.get('/agendamentos', listarAgendamentos);
 
 app.get('/api/taxa-pendente', async (req: Request, res: Response) => {
+  const slug = extrairSlugLoja(req);
   const chave = telefoneChave(String(req.query.telefone || ''));
   if (chave.length < 8) {
     return res.json({ pendente: false, valor: 0 });
   }
 
-  const todos = await obterTodosAgendamentosUnificados();
+  const todos = await obterTodosAgendamentosUnificados(slug);
   const temFaltaAberta = todos.some((item) => {
     return (
       item.status === 'NO_SHOW' &&
@@ -241,6 +348,7 @@ app.get('/api/taxa-pendente', async (req: Request, res: Response) => {
 });
 
 app.post('/api/agendamentos/:id/falta', async (req: Request, res: Response) => {
+  const slug = extrairSlugLoja(req);
   const { id } = req.params;
   try {
     await db.appointment.update({
@@ -249,9 +357,9 @@ app.post('/api/agendamentos/:id/falta', async (req: Request, res: Response) => {
     });
   } catch (_) {}
 
-  const todos = await obterTodosAgendamentosUnificados();
+  const todos = await obterTodosAgendamentosUnificados(slug);
   const alvo = todos.find((x) => String(x.id) === String(id));
-  const backupAtual = lerBackupLocal();
+  const backupAtual = lerBackupLocal(slug);
   const idx = backupAtual.findIndex((x) => String(x.id) === String(id));
 
   if (idx !== -1) {
@@ -270,22 +378,24 @@ app.post('/api/agendamentos/:id/falta', async (req: Request, res: Response) => {
     });
   }
 
-  salvarBackupLocal(backupAtual);
+  salvarBackupLocal(slug, backupAtual);
   return res.json({ ok: true, valor: VALOR_MULTA_FALTA });
 });
 
 app.post('/api/agendamentos/:id/perdoar', async (req: Request, res: Response) => {
+  const slug = extrairSlugLoja(req);
   const { id } = req.params;
-  const backupAtual = lerBackupLocal().map((item) =>
+  const backupAtual = lerBackupLocal(slug).map((item) =>
     String(item.id) === String(id)
       ? { ...item, taxaQuitada: true, taxaFaltaValor: 0 }
       : item
   );
-  salvarBackupLocal(backupAtual);
+  salvarBackupLocal(slug, backupAtual);
   return res.json({ ok: true });
 });
 
 async function criarAgendamento(req: Request, res: Response) {
+  const slug = extrairSlugLoja(req);
   try {
     const {
       clienteNome,
@@ -307,7 +417,7 @@ async function criarAgendamento(req: Request, res: Response) {
     const iniNovo = horaParaMinutos(horario);
     const fimNovo = iniNovo + duracaoFinal;
 
-    const existentes = await obterTodosAgendamentosUnificados();
+    const existentes = await obterTodosAgendamentosUnificados(slug);
     const conflito = existentes.some((a) => {
       if (a.status === 'CANCELADO' || a.status === 'NO_SHOW' || a.data !== data) return false;
       const iniEx = horaParaMinutos(a.horario);
@@ -339,8 +449,8 @@ async function criarAgendamento(req: Request, res: Response) {
     let idGerado = `ag-${Date.now()}`;
 
     try {
-      await garantirCatalogoNoBanco();
-      const barbeiro = await db.user.findFirst();
+      await garantirCatalogoDaLoja(slug);
+      const { shop, barbeiro } = await obterOuCriarContextoLoja(slug);
       const ids: string[] = Array.isArray(servicoIds) && servicoIds.length
         ? servicoIds
         : servicoId
@@ -349,8 +459,8 @@ async function criarAgendamento(req: Request, res: Response) {
       const servicosDb: any[] = ids.length
         ? await db.service.findMany({ where: { id: { in: ids } } })
         : [];
-      const primeiroServico = servicosDb[0] || (await db.service.findFirst());
-      const shop = db.shop ? await db.shop.findFirst() : null;
+      const primeiroServico =
+        servicosDb[0] || (await db.service.findFirst({ where: shop ? { shopId: shop.id } : {} }));
 
       const startTime = new Date(`${data}T${horario}:00.000Z`);
       const endTime = new Date(startTime.getTime() + duracaoFinal * 60000);
@@ -382,11 +492,12 @@ async function criarAgendamento(req: Request, res: Response) {
         }
       }
     } catch (errPrisma) {
-      console.warn('Gravado no backup local sincronizado:', errPrisma);
+      console.warn(`Gravado no backup local sincronizado (${slug}):`, errPrisma);
     }
 
     const registro = {
       id: idGerado,
+      loja: slug,
       clienteNome: clienteNome || 'Cliente',
       clienteTelefone: clienteTelefone || '',
       servicoNome: servicoNomeFinal,
@@ -403,7 +514,7 @@ async function criarAgendamento(req: Request, res: Response) {
       criadoEm: new Date().toISOString(),
     };
 
-    const backupAtual = lerBackupLocal().map((item) => {
+    const backupAtual = lerBackupLocal(slug).map((item) => {
       if (
         temMultaPendente &&
         item.status === 'NO_SHOW' &&
@@ -416,7 +527,7 @@ async function criarAgendamento(req: Request, res: Response) {
     });
 
     backupAtual.push(registro);
-    salvarBackupLocal(backupAtual);
+    salvarBackupLocal(slug, backupAtual);
 
     return res.status(201).json(registro);
   } catch (error: any) {
@@ -429,9 +540,10 @@ app.post('/api/agendamentos', criarAgendamento);
 app.post('/agendamentos', criarAgendamento);
 
 async function cancelarAgendamento(req: Request, res: Response) {
+  const slug = extrairSlugLoja(req);
   const { id } = req.params;
   const origemCliente = String(req.query.origem || '') === 'cliente';
-  const todos = await obterTodosAgendamentosUnificados();
+  const todos = await obterTodosAgendamentosUnificados(slug);
   const alvo = todos.find((x) => String(x.id) === String(id));
 
   let gerouMultaTardia = false;
@@ -457,7 +569,7 @@ async function cancelarAgendamento(req: Request, res: Response) {
       });
     } catch (_) {}
 
-    const backupAtual = lerBackupLocal();
+    const backupAtual = lerBackupLocal(slug);
     const idx = backupAtual.findIndex((x) => String(x.id) === String(id));
     const atualizado = {
       ...alvo,
@@ -467,7 +579,7 @@ async function cancelarAgendamento(req: Request, res: Response) {
     };
     if (idx !== -1) backupAtual[idx] = atualizado;
     else backupAtual.push(atualizado);
-    salvarBackupLocal(backupAtual);
+    salvarBackupLocal(slug, backupAtual);
 
     return res.json({ ok: true, gerouMulta: true, valorMulta: VALOR_MULTA_FALTA });
   }
@@ -481,8 +593,8 @@ async function cancelarAgendamento(req: Request, res: Response) {
     await db.appointment.delete({ where: { id } });
   } catch (_) {}
 
-  const backupAtual = lerBackupLocal().filter((x) => String(x.id) !== String(id));
-  salvarBackupLocal(backupAtual);
+  const backupAtual = lerBackupLocal(slug).filter((x) => String(x.id) !== String(id));
+  salvarBackupLocal(slug, backupAtual);
   return res.json({ ok: true, gerouMulta: false });
 }
 
@@ -490,6 +602,7 @@ app.delete('/api/agendamentos/:id', cancelarAgendamento);
 app.delete('/agendamentos/:id', cancelarAgendamento);
 
 app.get('/availability', async (req: Request, res: Response) => {
+  const slug = extrairSlugLoja(req);
   const { date, duration } = req.query as Record<string, string>;
   const durMin = Number(duration) || 30;
   const base = [
@@ -499,7 +612,7 @@ app.get('/availability', async (req: Request, res: Response) => {
   ];
   if (!date) return res.json(base);
 
-  const todos = await obterTodosAgendamentosUnificados();
+  const todos = await obterTodosAgendamentosUnificados(slug);
   const doDia = todos.filter((a) => a.status !== 'CANCELADO' && a.status !== 'NO_SHOW' && a.data === date);
 
   const livres = base.filter((h) => {
@@ -533,8 +646,8 @@ app.get('/admin', (_req: Request, res: Response) => {
 const PORT = Number(process.env.PORT) || 3000;
 
 const server = app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Servidor rodando com sucesso na porta ${PORT}`);
-  garantirCatalogoNoBanco().catch((err) =>
+  console.log(`Servidor Multi-Barbearia rodando na porta ${PORT}`);
+  garantirCatalogoDaLoja('barberpro').catch((err) =>
     console.warn('Aviso no catálogo inicial:', err)
   );
 });
