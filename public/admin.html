@@ -1,365 +1,98 @@
-import express, { Request, Response } from 'express';
-import cors from 'cors';
-import path from 'path';
-import dotenv from 'dotenv';
-import { PrismaClient } from '@prisma/client';
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BarberPro — Painel do Barbeiro</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 24px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid #1e293b; padding-bottom: 16px; }
+    h1 { margin: 0; font-size: 1.5rem; color: #fbbf24; }
+    .controles { display: flex; gap: 10px; align-items: center; }
+    input[type="date"], button { padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 0.95rem; }
+    button { cursor: pointer; font-weight: 600; transition: 0.2s; }
+    button:hover { background: #334155; }
+    .btn-todos { background: #2563eb; border-color: #2563eb; }
+    .btn-todos:hover { background: #1d4ed8; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .info h3 { margin: 0 0 6px; font-size: 1.1rem; color: #fff; }
+    .info p { margin: 2px 0; color: #94a3b8; font-size: 0.92rem; }
+    .badge { display: inline-block; background: #065f46; color: #6ee7b7; padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; margin-top: 6px; }
+    .btn-cancelar { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .btn-cancelar:hover { background: #b91c1c; }
+    .vazio { text-align: center; padding: 40px; color: #94a3b8; background: #1e293b; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>BarberPro — Agenda do Barbeiro</h1>
+        <small style="color:#94a3b8">Gerencie e libere horários marcados</small>
+      </div>
+      <div class="controles">
+        <input type="date" id="filtroData" />
+        <button class="btn-todos" onclick="limparFiltro()">Ver Todos</button>
+        <button onclick="carregarAgendamentos()">Atualizar</button>
+      </div>
+    </header>
 
-dotenv.config();
+    <div id="lista">Carregando agendamentos...</div>
+  </div>
 
-const app = express();
-const prisma = new PrismaClient();
-const db = prisma as any;
+  <script>
+    const inputData = document.getElementById('filtroData');
+    const listaEl = document.getElementById('lista');
 
-app.use(cors());
-app.use(express.json());
-app.use(express.static(path.join(__dirname, '..', 'public')));
+    inputData.addEventListener('change', carregarAgendamentos);
 
-function horaParaMinutos(hhmm: string): number {
-  const [h, m] = String(hhmm || '00:00').split(':').map(Number);
-  return (h || 0) * 60 + (m || 0);
-}
-
-function minutosParaHora(min: number): string {
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-}
-
-// Garante barbeiro e serviços iniciais caso o banco esteja vazio
-async function seedInicialSeVazio() {
-  try {
-    let barbeiro = await db.user.findFirst();
-    if (!barbeiro) {
-      barbeiro = await db.user.create({
-        data: {
-          name: 'Barbeiro Principal',
-          email: 'admin@barberpro.com',
-          password: '123',
-          role: 'BARBER',
-        },
-      });
+    function limparFiltro() {
+      inputData.value = '';
+      carregarAgendamentos();
     }
 
-    const totalServicos = await db.service.count();
-    if (totalServicos === 0) {
-      await db.service.createMany({
-        data: [
-          {
-            name: 'Corte Degradê / Social',
-            description: 'Acabamento preciso na máquina e tesoura',
-            price: 40,
-            duration: 30,
-            barberId: barbeiro.id,
-          },
-          {
-            name: 'Barba Terapia',
-            description: 'Toalha quente, óleo essencial e navalha',
-            price: 30,
-            duration: 20,
-            barberId: barbeiro.id,
-          },
-          {
-            name: 'Combo Corte + Barba',
-            description: 'Visual completo com desconto especial',
-            price: 65,
-            duration: 50,
-            barberId: barbeiro.id,
-          },
-          {
-            name: 'Sobrancelha na Navalha',
-            description: 'Alinhamento natural',
-            price: 15,
-            duration: 10,
-            barberId: barbeiro.id,
-          },
-        ],
-      });
-    }
-  } catch (err) {
-    console.warn('Aviso ao verificar seed inicial:', err);
-  }
-}
+    async function carregarAgendamentos() {
+      listaEl.innerHTML = '<div class="vazio">Carregando agendamentos...</div>';
+      try {
+        const query = inputData.value ? `?data=${encodeURIComponent(inputData.value)}` : '';
+        const res = await fetch(`/api/agendamentos${query}`);
+        const dados = await res.json();
 
-// Listar Barbeiros
-async function listarBarbeiros(_req: Request, res: Response) {
-  try {
-    const users: any[] = await db.user.findMany();
-    const formatados = users.map((u: any) => ({
-      id: u.id,
-      nome: u.name || u.nome || 'Barbeiro Principal',
-      name: u.name || u.nome || 'Barbeiro Principal',
-      email: u.email,
-    }));
-    return res.json(formatados);
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ error: 'Erro ao listar barbeiros' });
-  }
-}
-
-app.get('/api/barbeiros', listarBarbeiros);
-app.get('/barbeiros', listarBarbeiros);
-
-// Listar Serviços
-async function listarServicos(_req: Request, res: Response) {
-  try {
-    const lista: any[] = await db.service.findMany({
-      orderBy: { price: 'asc' },
-    });
-    const formatados = lista.map((s: any) => ({
-      id: s.id,
-      nome: s.name || s.nome,
-      name: s.name || s.nome,
-      descricao: s.description || s.descricao || '',
-      description: s.description || s.descricao || '',
-      preco: Number(s.price ?? s.preco ?? 0),
-      price: Number(s.price ?? s.preco ?? 0),
-      duracao: Number(s.duration ?? s.duracao ?? 30),
-      duration: Number(s.duration ?? s.duracao ?? 30),
-    }));
-    return res.json(formatados);
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ error: 'Erro ao listar serviços' });
-  }
-}
-
-app.get('/api/servicos', listarServicos);
-app.get('/servicos', listarServicos);
-
-// Listar Agendamentos
-async function listarAgendamentos(req: Request, res: Response) {
-  try {
-    const { data, barberId, barbeiroId } = req.query as Record<string, string>;
-    const filtroBarbeiro = barberId || barbeiroId;
-
-    const lista: any[] = await db.appointment.findMany({
-      include: {
-        service: true,
-        services: { include: { service: true } },
-        barber: true,
-      },
-      orderBy: { startTime: 'asc' },
-    });
-
-    const formatados = lista
-      .filter((a: any) => {
-        if (filtroBarbeiro && filtroBarbeiro !== '1' && a.barberId && a.barberId !== filtroBarbeiro) {
-          return false;
+        if (!Array.isArray(dados) || dados.length === 0) {
+          listaEl.innerHTML = '<div class="vazio">Nenhum agendamento encontrado para este filtro.</div>';
+          return;
         }
-        return true;
-      })
-      .map((a: any) => {
-        const inicio = new Date(a.startTime);
-        const fim = a.endTime ? new Date(a.endTime) : new Date(inicio.getTime() + 30 * 60000);
-        const isoDate = inicio.toISOString().split('T')[0];
-        const horaStr = `${String(inicio.getUTCHours()).padStart(2, '0')}:${String(inicio.getUTCMinutes()).padStart(2, '0')}`;
-        const duracaoMin = Math.max(10, Math.round((fim.getTime() - inicio.getTime()) / 60000));
 
-        const itensPivot: any[] = Array.isArray(a.services) ? a.services : [];
-        const nomesServicos = itensPivot.length
-          ? itensPivot.map((item: any) => item.service?.name).filter(Boolean).join(' + ')
-          : a.service?.name || a.notes || 'Serviço';
-
-        const totalPrice = itensPivot.length
-          ? itensPivot.reduce((acc: number, item: any) => acc + Number(item.service?.price || 0), 0)
-          : Number(a.service?.price || a.totalPrice || 0);
-
-        return {
-          id: a.id,
-          clienteNome: a.clientName || 'Cliente',
-          clienteTelefone: a.clientPhone || '',
-          servicoNome: nomesServicos,
-          barbeiroId: a.barberId,
-          data: isoDate,
-          date: isoDate,
-          horario: horaStr,
-          startTime: a.startTime,
-          endTime: a.endTime,
-          status: a.status || 'CONFIRMED',
-          duracaoTotal: duracaoMin,
-          duration: duracaoMin,
-          valorTotal: totalPrice,
-          totalPrice,
-        };
-      })
-      .filter((item: any) => !data || item.data === data);
-
-    return res.json(formatados);
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ error: 'Erro ao buscar agendamentos' });
-  }
-}
-
-app.get('/api/agendamentos', listarAgendamentos);
-app.get('/agendamentos', listarAgendamentos);
-
-// Criar Agendamento ou Bloqueio
-async function criarAgendamento(req: Request, res: Response) {
-  try {
-    const {
-      clienteNome,
-      clienteTelefone,
-      servicoId,
-      servicoIds,
-      servicoNome,
-      barbeiroId,
-      data,
-      horario,
-      duracaoTotal,
-    } = req.body;
-
-    if (!data || !horario) {
-      return res.status(400).json({ error: 'Data e horário são obrigatórios.' });
+        listaEl.innerHTML = dados.map(item => `
+          <div class="card">
+            <div class="info">
+              <h3>${item.horario} — ${item.clienteNome || 'Cliente'}</h3>
+              <p><strong>Serviço:</strong> ${item.servicoNome || 'Serviço'} (${item.duracaoTotal || 30} min)</p>
+              <p><strong>Data:</strong> ${item.data} &bull; <strong>Telefone:</strong> ${item.clienteTelefone || 'Não informado'} &bull; <strong>Valor:</strong> R$ ${Number(item.valorTotal || 0).toFixed(2)}</p>
+              <span class="badge">${item.status || 'CONFIRMED'}</span>
+            </div>
+            <button class="btn-cancelar" onclick="cancelar('${item.id}')">Cancelar Horário</button>
+          </div>
+        `).join('');
+      } catch (err) {
+        listaEl.innerHTML = '<div class="vazio">Erro ao carregar agendamentos.</div>';
+      }
     }
 
-    let barbeiro =
-      barbeiroId && barbeiroId !== '1'
-        ? await db.user.findUnique({ where: { id: barbeiroId } })
-        : null;
-    if (!barbeiro) {
-      barbeiro = await db.user.findFirst();
-    }
-    if (!barbeiro) {
-      await seedInicialSeVazio();
-      barbeiro = await db.user.findFirst();
-    }
-
-    const ids: string[] = Array.isArray(servicoIds) && servicoIds.length
-      ? servicoIds
-      : servicoId
-      ? [servicoId]
-      : [];
-
-    const servicosDb: any[] = ids.length
-      ? await db.service.findMany({ where: { id: { in: ids } } })
-      : [];
-
-    const duracaoFinal =
-      Number(duracaoTotal) ||
-      servicosDb.reduce((acc: number, s: any) => acc + Number(s.duration || 30), 0) ||
-      30;
-
-    const startTime = new Date(`${data}T${horario}:00.000Z`);
-    const endTime = new Date(startTime.getTime() + duracaoFinal * 60000);
-
-    // Verifica conflito de horário no banco antes de salvar
-    const conflitos: any[] = await db.appointment.findMany({
-      where: {
-        barberId: barbeiro.id,
-        status: { not: 'CANCELADO' },
-        startTime: { lt: endTime },
-        endTime: { gt: startTime },
-      },
-    });
-
-    if (conflitos.length > 0) {
-      return res.status(409).json({ error: 'Este horário acabou de ser ocupado. Escolha outro.' });
+    async function cancelar(id) {
+      if (!confirm('Deseja cancelar este agendamento e liberar o horário?')) return;
+      try {
+        const res = await fetch(`/api/agendamentos/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error();
+        carregarAgendamentos();
+      } catch {
+        alert('Não foi possível cancelar o agendamento.');
+      }
     }
 
-    const primeiroServico = servicosDb[0] || (await db.service.findFirst());
-
-    const dadosCriacao: any = {
-      clientName: clienteNome || 'Cliente',
-      clientPhone: clienteTelefone || '',
-      startTime,
-      endTime,
-      status: 'CONFIRMED',
-      barberId: barbeiro.id,
-    };
-
-    if (primeiroServico) {
-      dadosCriacao.serviceId = primeiroServico.id;
-    }
-
-    const novo = await db.appointment.create({ data: dadosCriacao });
-
-    return res.status(201).json({
-      id: novo.id,
-      clienteNome: novo.clientName,
-      servicoNome: servicoNome || primeiroServico?.name || 'Serviço',
-      data,
-      horario,
-      duracaoTotal: duracaoFinal,
-    });
-  } catch (error) {
-    console.error('Erro ao criar agendamento:', error);
-    return res.status(500).json({ error: 'Erro interno ao salvar agendamento' });
-  }
-}
-
-app.post('/api/agendamentos', criarAgendamento);
-app.post('/agendamentos', criarAgendamento);
-
-// Cancelar / Liberar Horário
-async function cancelarAgendamento(req: Request, res: Response) {
-  try {
-    const { id } = req.params;
-    await db.appointment.delete({ where: { id } });
-    return res.json({ ok: true });
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ error: 'Erro ao cancelar agendamento' });
-  }
-}
-
-app.delete('/api/agendamentos/:id', cancelarAgendamento);
-app.delete('/agendamentos/:id', cancelarAgendamento);
-
-// Disponibilidade por dia
-app.get('/availability', async (req: Request, res: Response) => {
-  try {
-    const { date, duration } = req.query as Record<string, string>;
-    const durMin = Number(duration) || 30;
-    const base = [
-      '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
-      '13:00', '13:30', '14:00', '14:30', '15:00', '15:30',
-      '16:00', '16:30', '17:00', '17:30', '18:00', '18:30',
-    ];
-
-    if (!date) return res.json(base);
-
-    const ocupados: any[] = await db.appointment.findMany({
-      where: { status: { not: 'CANCELADO' } },
-    });
-
-    const intervalos = ocupados
-      .filter((a: any) => new Date(a.startTime).toISOString().startsWith(date))
-      .map((a: any) => {
-        const ini = new Date(a.startTime);
-        const fim = new Date(a.endTime);
-        return {
-          iniMin: ini.getUTCHours() * 60 + ini.getUTCMinutes(),
-          fimMin: fim.getUTCHours() * 60 + fim.getUTCMinutes(),
-        };
-      });
-
-    const livres = base.filter((h) => {
-      const s = horaParaMinutos(h);
-      const e = s + durMin;
-      return e <= horaParaMinutos('19:00') && !intervalos.some((oc) => s < oc.fimMin && e > oc.iniMin);
-    });
-
-    return res.json(livres);
-  } catch {
-    return res.json(['09:00', '10:00', '11:00', '14:00', '15:30', '17:00']);
-  }
-});
-
-// Fallback para páginas HTML
-app.get('/', (_req: Request, res: Response) => {
-  res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
-});
-
-app.get('/admin', (_req: Request, res: Response) => {
-  res.sendFile(path.join(__dirname, '..', 'public', 'admin.html'));
-});
-
-const PORT = Number(process.env.PORT) || 3000;
-
-seedInicialSeVazio().finally(() => {
-  app.listen(PORT, () => {
-    console.log(`Servidor rodando com sucesso na porta ${PORT}`);
-  });
-});
+    carregarAgendamentos();
+  </script>
+</body>
+</html>
