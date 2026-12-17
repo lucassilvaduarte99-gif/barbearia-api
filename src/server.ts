@@ -13,7 +13,7 @@ const prisma = new PrismaClient();
 
 app.use(cors());
 app.use(express.json());
-app.use(express.static(path.join(__dirname, '..', 'public')));
+app.use(express.static(path.join(process.cwd(), 'public')));
 
 const VALOR_MULTA_FALTA = 25;
 const JWT_SECRET = process.env.JWT_SECRET || 'secreta_barbearia_key';
@@ -812,15 +812,15 @@ app.get('/health', (_req: Request, res: Response) => {
 });
 
 app.get('/', (_req: Request, res: Response) => {
-  res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
+  res.sendFile(path.join(process.cwd(), 'public', 'index.html'));
 });
 
 app.get('/admin', (_req: Request, res: Response) => {
-  res.sendFile(path.join(__dirname, '..', 'public', 'admin.html'));
+  res.sendFile(path.join(process.cwd(), 'public', 'admin.html'));
 });
 
 app.get('/master', (_req: Request, res: Response) => {
-  res.sendFile(path.join(__dirname, '..', 'public', 'master.html'));
+  res.sendFile(path.join(process.cwd(), 'public', 'master.html'));
 });
 
 const PORT = Number(process.env.PORT) || 3000;

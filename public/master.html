@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel Master — Plataforma</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #090d16; color: #f8fafc; margin: 0; padding: 24px; }
+    .box { max-width: 980px; margin: 0 auto; background: #111827; padding: 24px; border-radius: 12px; border: 1px solid #1f2937; }
+    input, select, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #374151; font-size: 14px; }
+    input, select { background: #090d16; color: #fff; margin-bottom: 10px; width: 100%; box-sizing: border-box; }
+    button { background: #10b981; color: #06281e; font-weight: bold; cursor: pointer; border: none; }
+    .card { background: #090d16; padding: 14px; border-radius: 8px; margin-top: 12px; border: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div class="box" id="masterLogin">
+    <h2>Painel Master (Acesso do Criador)</h2>
+    <input id="mEmail" type="email" placeholder="E-mail Master" />
+    <input id="mPass" type="password" placeholder="Senha Master" />
+    <button onclick="loginMaster()">Entrar como Master</button>
+    <p id="mErro" style="color:#fca5a5;"></p>
+  </div>
+
+  <div class="box" id="masterApp" style="display:none;">
+    <h2>Gestão de Barbearias, Pagamento e WhatsApp</h2>
+    <div style="background:#090d16;padding:16px;border-radius:8px;border:1px solid #1f2937;">
+      <h3>Nova Barbearia Cliente</h3>
+      <input id="nNome" placeholder="Nome da Barbearia (ex: Barbearia do Zé)" />
+      <input id="nSlug" placeholder="Slug da URL (ex: ze)" />
+      <input id="nEmail" placeholder="E-mail de login do dono" />
+      <input id="nSenha" placeholder="Senha inicial do dono" />
+      <input id="nZapFone" placeholder="WhatsApp da barbearia (ex: 16999998888)" />
+      <input id="nZapUrl" placeholder="URL da API WhatsApp (opcional, ex: https://sua-api.com)" />
+      <input id="nZapToken" placeholder="Token / API Key do WhatsApp (opcional)" />
+      <input id="nZapInst" placeholder="Nome da instância WhatsApp (opcional)" />
+      <label><input id="nZapAtivo" type="checkbox" style="width:auto;" /> Ativar disparo automático WhatsApp</label><br/><br/>
+      <button onclick="criarLojaMaster()">Criar / Atualizar Barbearia</button>
+    </div>
+
+    <div id="listaLojasMaster"></div>
+  </div>
+
+  <script>
+    let mToken = localStorage.getItem('master_token') || '';
+
+    async function loginMaster() {
+      const email = document.getElementById('mEmail').value;
+      const password = document.getElementById('mPass').value;
+      const r = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const d = await r.json();
+      if (!r.ok || d.user?.role !== 'MASTER') {
+        document.getElementById('mErro').textContent = d.error || 'Acesso não autorizado.';
+        return;
+      }
+      mToken = d.token;
+      localStorage.setItem('master_token', mToken);
+      carregarLojasMaster();
+    }
+
+    async function criarLojaMaster() {
+      const payload = {
+        nome: document.getElementById('nNome').value,
+        slug: document.getElementById('nSlug').value,
+        ownerEmail: document.getElementById('nEmail').value,
+        ownerPassword: document.getElementById('nSenha').value,
+        whatsappPhone: document.getElementById('nZapFone').value,
+        whatsappApiUrl: document.getElementById('nZapUrl').value,
+        whatsappToken: document.getElementById('nZapToken').value,
+        whatsappInst: document.getElementById('nZapInst').value,
+        whatsappEnabled: document.getElementById('nZapAtivo').checked
+      };
+      const r = await fetch('/api/master/lojas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${mToken}` },
+        body: JSON.stringify(payload)
+      });
+      if (r.ok) {
+        alert('Barbearia salva!');
+        carregarLojasMaster();
+      } else {
+        const e = await r.json();
+        alert(e.error || 'Erro ao salvar');
+      }
+    }
+
+    async function alterarPagamento(id, billingStatus) {
+      await fetch(`/api/master/lojas/${id}/pagamento`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${mToken}` },
+        body: JSON.stringify({ billingStatus })
+      });
+      carregarLojasMaster();
+    }
+
+    async function carregarLojasMaster() {
+      const r = await fetch('/api/master/lojas', {
+        headers: { Authorization: `Bearer ${mToken}` }
+      });
+      if (!r.ok) return;
+      const lojas = await r.json();
+      document.getElementById('masterLogin').style.display = 'none';
+      document.getElementById('masterApp').style.display = 'block';
+
+      const wrap = document.getElementById('listaLojasMaster');
+      wrap.innerHTML = '';
+      lojas.forEach((l) => {
+        const dono = (l.users && l.users[0]) ? l.users[0].email : 'sem dono';
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `
+          <div>
+            <strong>${l.name}</strong> (<code>?loja=${l.slug}</code>)<br/>
+            <small>Dono: ${dono} | Pagamento: <strong>${l.billingStatus}</strong> | Zap: ${l.whatsappEnabled ? 'Ativo' : 'Link/Manual'}</small>
+          </div>
+          <div>
+            <button onclick="alterarPagamento('${l.id}', 'ACTIVE')">Ativo (Pago)</button>
+            <button style="background:#f59e0b;" onclick="alterarPagamento('${l.id}', 'OVERDUE')">Atrasado</button>
+            <button style="background:#ef4444;color:#fff;" onclick="alterarPagamento('${l.id}', 'BLOCKED')">Bloquear</button>
+          </div>
+        `;
+        wrap.appendChild(div);
+      });
+    }
+
+    if (mToken) carregarLojasMaster();
+  </script>
+</body>
+</html>
