@@ -1,100 +1,65 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, AppointmentStatus } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-export interface SlotResponse {
-  availableSlots: string[];
+const HORARIOS_PADRAO = [
+  '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
+  '13:00', '13:30', '14:00', '14:30', '15:00', '15:30',
+  '16:00', '16:30', '17:00', '17:30', '18:00', '18:30',
+];
+
+function horaParaMinutos(hhmm: string): number {
+  const [h, m] = String(hhmm || '00:00').split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
 }
 
-/**
- * Retorna os horários livres de um barbeiro para um serviço específico em uma data.
- */
 export async function getAvailableSlots(
   barberId: string,
   serviceId: string,
-  dateString: string
+  date: string
 ): Promise<string[]> {
-  // 1. Buscar a duração do serviço escolhido
-  const service = await prisma.service.findUnique({
-    where: { id: serviceId },
-  });
+  if (!date) return HORARIOS_PADRAO;
 
-  if (!service) {
-    throw new Error('Serviço não encontrado');
-  }
+  const [barber, service] = await Promise.all([
+    prisma.user.findUnique({ where: { id: barberId } }),
+    prisma.service.findUnique({ where: { id: serviceId } }),
+  ]);
 
-  const durationMin = service.durationMin;
+  const durMin = Number(service?.durationMin) || 30;
+  const shopId = barber?.shopId || service?.shopId || undefined;
 
-  // 2. Descobrir o dia da semana (0 = Domingo, 1 = Segunda, ..., 6 = Sábado)
-  const targetDate = new Date(dateString);
-  const dayOfWeek = targetDate.getUTCDay();
-
-  // 3. Buscar a jornada de trabalho do barbeiro no dia
-  const workingHour = await prisma.workingHour.findFirst({
+  const appointments = await prisma.appointment.findMany({
     where: {
-      userId: barberId,
-      dayOfWeek: dayOfWeek,
-      active: true,
+      ...(shopId ? { shopId } : {}),
+      status: AppointmentStatus.CONFIRMED,
     },
+    include: { service: true },
   });
 
-  if (!workingHour) return []; // Barbeiro não trabalha neste dia
+  const ocupadosDoDia = appointments
+    .map((a) => {
+      const inicio = new Date(a.startTime);
+      const fim = new Date(a.endTime);
+      const isoDate = inicio.toISOString().split('T')[0];
+      const horaStr = `${String(inicio.getUTCHours()).padStart(2, '0')}:${String(
+        inicio.getUTCMinutes()
+      ).padStart(2, '0')}`;
+      const duracao = Math.max(10, Math.round((fim.getTime() - inicio.getTime()) / 60000));
+      return { data: isoDate, horario: horaStr, duracao };
+    })
+    .filter((item) => item.data === date);
 
-  // 4. Buscar agendamentos existentes no dia
-  const startOfDay = new Date(`${dateString}T00:00:00.000Z`);
-  const endOfDay = new Date(`${dateString}T23:59:59.999Z`);
+  return HORARIOS_PADRAO.filter((horario) => {
+    const iniNovo = horaParaMinutos(horario);
+    const fimNovo = iniNovo + durMin;
 
-  const existingAppointments = await prisma.appointment.findMany({
-    where: {
-      userId: barberId,
-      status: 'CONFIRMED',
-      startTime: { gte: startOfDay, lte: endOfDay },
-    },
+    return (
+      fimNovo <= horaParaMinutos('19:00') &&
+      !ocupadosDoDia.some((oc) => {
+        const iniEx = horaParaMinutos(oc.horario);
+        const fimEx = iniEx + (oc.duracao || 30);
+        return iniNovo < fimEx && fimNovo > iniEx;
+      })
+    );
   });
-
-  // 5. Auxiliares para conversão de horários
-  const timeToMinutes = (timeStr: string): number => {
-    const [h, m] = timeStr.split(':').map(Number);
-    return h * 60 + m;
-  };
-
-  const minutesToTime = (totalMinutes: number): string => {
-    const h = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
-    const m = String(totalMinutes % 60).padStart(2, '0');
-    return `${h}:${m}`;
-  };
-
-  const dayStartMin = timeToMinutes(workingHour.startTime);
-  const dayEndMin = timeToMinutes(workingHour.endTime);
-  const breakStartMin = workingHour.breakStart ? timeToMinutes(workingHour.breakStart) : null;
-  const breakEndMin = workingHour.breakEnd ? timeToMinutes(workingHour.breakEnd) : null;
-
-  // 6. Gerar e filtrar os slots de horários
-  const availableSlots: string[] = [];
-
-  for (let current = dayStartMin; current + durationMin <= dayEndMin; current += durationMin) {
-    const slotStartMin = current;
-    const slotEndMin = current + durationMin;
-
-    // Verificar se cruza com o intervalo de almoço
-    if (breakStartMin !== null && breakEndMin !== null) {
-      if (slotStartMin < breakEndMin && slotEndMin > breakStartMin) {
-        continue;
-      }
-    }
-
-    // Verificar se cruza com algum agendamento já existente
-    const hasConflict = existingAppointments.some((appt) => {
-      const apptStartMin = appt.startTime.getUTCHours() * 60 + appt.startTime.getUTCMinutes();
-      const apptEndMin = appt.endTime.getUTCHours() * 60 + appt.endTime.getUTCMinutes();
-
-      return slotStartMin < apptEndMin && slotEndMin > apptStartMin;
-    });
-
-    if (!hasConflict) {
-      availableSlots.push(minutesToTime(slotStartMin));
-    }
-  }
-
-  return availableSlots;
 }

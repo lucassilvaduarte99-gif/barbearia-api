@@ -7,96 +7,84 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Shop {
-  id           String        @id @default(uuid())
-  name         String
-  slug         String        @unique
-  createdAt    DateTime      @default(now()) @map("created_at")
-  updatedAt    DateTime      @updatedAt @map("updated_at")
-  users        User[]
-  services     Service[]
-  appointments Appointment[]
-
-  @@map("shops")
-}
-
-model User {
-  id           String        @id @default(uuid())
-  name         String
-  email        String        @unique
-  password     String
-  phone        String?
-  role         Role          @default(BARBER)
-  shopId       String?       @map("shop_id")
-  createdAt    DateTime      @default(now()) @map("created_at")
-  updatedAt    DateTime      @updatedAt @map("updated_at")
-  shop         Shop?         @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  appointments Appointment[]
-  workingHours WorkingHour[]
-
-  @@map("users")
-}
-
-model Service {
-  id           String        @id @default(uuid())
-  name         String
-  description  String?
-  price        Decimal       @db.Decimal(10, 2)
-  durationMin  Int           @map("duration_min")
-  active       Boolean       @default(true)
-  shopId       String?       @map("shop_id")
-  createdAt    DateTime      @default(now()) @map("created_at")
-  updatedAt    DateTime      @updatedAt @map("updated_at")
-  shop         Shop?         @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  appointments Appointment[]
-
-  @@map("services")
-}
-
-model WorkingHour {
-  id         String  @id @default(uuid())
-  userId     String  @map("user_id")
-  dayOfWeek  Int     @map("day_of_week")
-  startTime  String  @map("start_time")
-  endTime    String  @map("end_time")
-  breakStart String? @map("break_start")
-  breakEnd   String? @map("break_end")
-  active     Boolean @default(true)
-  user       User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("working_hours")
-}
-
-model Appointment {
-  id          String            @id @default(uuid())
-  clientName  String            @map("client_name")
-  clientPhone String            @map("client_phone")
-  startTime   DateTime          @map("start_time")
-  endTime     DateTime          @map("end_time")
-  status      AppointmentStatus @default(CONFIRMED)
-  notes       String?
-  createdAt   DateTime          @default(now()) @map("created_at")
-  updatedAt   DateTime          @updatedAt @map("updated_at")
-  shopId      String?           @map("shop_id")
-  userId      String            @map("user_id")
-  serviceId   String            @map("service_id")
-  shop        Shop?             @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  service     Service           @relation(fields: [serviceId], references: [id])
-  barber      User              @relation(fields: [userId], references: [id])
-
-  @@index([userId, startTime, endTime])
-  @@index([shopId, startTime])
-  @@map("appointments")
-}
-
-enum Role {
-  ADMIN
+enum UserRole {
+  MASTER
+  OWNER
   BARBER
+}
+
+enum BillingStatus {
+  ACTIVE
+  OVERDUE
+  BLOCKED
 }
 
 enum AppointmentStatus {
   CONFIRMED
-  CANCELLED
   COMPLETED
+  CANCELLED
   NO_SHOW
+}
+
+model Shop {
+  id              String        @id @default(uuid())
+  name            String
+  slug            String        @unique
+  billingStatus   BillingStatus @default(ACTIVE)
+  billingDueDate  DateTime?
+  whatsappEnabled Boolean       @default(false)
+  whatsappPhone   String?
+  whatsappApiUrl  String?
+  whatsappToken   String?
+  whatsappInst    String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  users           User[]
+  services        Service[]
+  appointments    Appointment[]
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(OWNER)
+  shopId       String?
+  shop         Shop?    @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+
+  appointments Appointment[]
+}
+
+model Service {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  price       Float
+  durationMin Int      @default(30)
+  active      Boolean  @default(true)
+  shopId      String?
+  shop        Shop?    @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  appointments Appointment[]
+}
+
+model Appointment {
+  id          String            @id @default(uuid())
+  clientName  String
+  clientPhone String
+  startTime   DateTime
+  endTime     DateTime
+  status      AppointmentStatus @default(CONFIRMED)
+  notes       String?
+  shopId      String?
+  shop        Shop?             @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  serviceId   String?
+  service     Service?          @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  createdAt   DateTime          @default(now())
 }
