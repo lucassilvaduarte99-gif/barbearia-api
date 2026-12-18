@@ -22,6 +22,7 @@
     .toolbar input[type="date"] { width: auto; margin-bottom: 0; }
     .card { background: #090d16; padding: 14px; border-radius: 8px; margin-top: 10px; border: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .badge-falta { color: #fbbf24; font-weight: bold; }
     .alerta { background: #7f1d1d; color: #fecaca; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
     .aviso { background: #78350f; color: #fde68a; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
   </style>
@@ -89,6 +90,15 @@
       return `${partes[2]}/${partes[1]}/${partes[0]}`;
     }
 
+    function montarLinkFalta(a, nomeLoja) {
+      const foneLimpo = String(a.clienteTelefone || '').replace(/\D/g, '');
+      if (!foneLimpo) return '';
+      const foneWa = foneLimpo.startsWith('55') ? foneLimpo : `55${foneLimpo}`;
+      const dataBR = formatarDataBR(a.data);
+      const msg = `Olá ${a.clienteNome || 'Cliente'}! Registramos sua falta no horário de ${dataBR} às ${a.horario || ''} na ${nomeLoja || 'Barbearia'}. Foi gerada taxa de R$ 25,00, que será somada ao seu próximo agendamento.`;
+      return `https://wa.me/${foneWa}?text=${encodeURIComponent(msg)}`;
+    }
+
     function calcularFaturamento(lista) {
       const hojeStr = dataHojeISO();
       const [yH, mH, dH] = hojeStr.split('-').map(Number);
@@ -135,6 +145,7 @@
     function renderizarLista() {
       const filtro = document.getElementById('filtroData').value;
       const lista = document.getElementById('listaAgendamentos');
+      const nomeLoja = document.getElementById('shopTitle').textContent;
       const filtrados = filtro
         ? todosAgendamentos.filter((a) => String(a.data || '') === filtro)
         : todosAgendamentos;
@@ -152,20 +163,19 @@
         const dataHora = dataFormatada ? `${dataFormatada} ${a.horario || ''}` : '';
         const foneLimpo = String(a.clienteTelefone || '').replace(/\D/g, '');
         const foneWa = foneLimpo ? (foneLimpo.startsWith('55') ? foneLimpo : `55${foneLimpo}`) : '';
-        const podePerdoar = a.status === 'NO_SHOW' && !a.taxaQuitada;
+        const multaPendente = a.status === 'NO_SHOW' && !a.taxaQuitada;
 
         const div = document.createElement('div');
         div.className = 'card';
         div.innerHTML = `
           <div>
             <strong>${a.clienteNome || 'Cliente'}</strong> (${a.clienteTelefone || 'sem telefone'})<br/>
-            <small>${dataHora} | ${a.servicoNome || 'Serviço'} | ${formatarMoeda(a.valorTotal)} | Status: <strong>${a.status || 'CONFIRMED'}</strong>${a.taxaQuitada ? ' | Multa quitada/perdoada' : ''}</small>
+            <small>${dataHora} | ${a.servicoNome || 'Serviço'} | ${formatarMoeda(a.valorTotal)} | Status: <strong>${a.status || 'CONFIRMED'}</strong>${multaPendente ? ' | <span class="badge-falta">Multa pendente: R$ 25,00</span>' : ''}</small>
           </div>
           <div class="actions">
             ${foneWa ? `<a href="https://wa.me/${foneWa}" target="_blank" style="color:#10b981;font-weight:bold;text-decoration:none;margin-right:4px;">WhatsApp</a>` : ''}
-            ${a.status !== 'NO_SHOW' ? `<button class="warn" onclick="acaoAgendamento('${a.id}', 'falta')">Falta</button>` : ''}
-            ${podePerdoar ? `<button class="sec" onclick="acaoAgendamento('${a.id}', 'perdoar')">Perdoar</button>` : ''}
-            <button class="danger" onclick="acaoAgendamento('${a.id}', 'cancelar')">Cancelar</button>
+            ${a.status !== 'NO_SHOW' ? `<button class="warn" onclick="marcarFalta('${a.id}')">Falta</button>` : ''}
+            <button class="danger" onclick="cancelarAgendamento('${a.id}')">Cancelar</button>
           </div>
         `;
         lista.appendChild(div);
@@ -204,26 +214,42 @@
       document.getElementById('loginBox').style.display = 'block';
     }
 
-    async function acaoAgendamento(id, acao) {
+    async function marcarFalta(id) {
+      const alvo = todosAgendamentos.find((item) => item.id === id);
+      const nomeLoja = document.getElementById('shopTitle').textContent;
       const headers = { Authorization: `Bearer ${token}` };
-      let r;
-      if (acao === 'falta') {
-        r = await fetch(`/api/agendamentos/${id}/falta`, { method: 'POST', headers });
-      } else if (acao === 'perdoar') {
-        r = await fetch(`/api/agendamentos/${id}/perdoar`, { method: 'POST', headers });
-      } else if (acao === 'cancelar') {
-        r = await fetch(`/api/agendamentos/${id}`, { method: 'DELETE', headers });
-      }
 
-      if (r && (r.status === 401 || r.status === 403)) {
+      const r = await fetch(`/api/agendamentos/${id}/falta`, { method: 'POST', headers });
+      if (r.status === 401 || r.status === 403) {
         sair();
         return;
       }
-      if (r && r.ok) {
-        carregarPainel();
-      } else if (r) {
+      if (!r.ok) {
         const err = await r.json().catch(() => ({}));
-        alert(err.error || 'Não foi possível concluir a ação.');
+        alert(err.error || 'Não foi possível registrar a falta.');
+        return;
+      }
+
+      const dados = await r.json().catch(() => ({}));
+      const linkZap = dados?.whatsapp?.whatsappLink || (alvo ? montarLinkFalta(alvo, nomeLoja) : '');
+      if (linkZap) {
+        window.open(linkZap, '_blank', 'noopener,noreferrer');
+      }
+      carregarPainel();
+    }
+
+    async function cancelarAgendamento(id) {
+      const headers = { Authorization: `Bearer ${token}` };
+      const r = await fetch(`/api/agendamentos/${id}`, { method: 'DELETE', headers });
+      if (r.status === 401 || r.status === 403) {
+        sair();
+        return;
+      }
+      if (r.ok) {
+        carregarPainel();
+      } else {
+        const err = await r.json().catch(() => ({}));
+        alert(err.error || 'Não foi possível cancelar o agendamento.');
       }
     }
 
