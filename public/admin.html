@@ -11,8 +11,11 @@
     input { background: #090d16; color: #fff; margin-bottom: 10px; width: 100%; box-sizing: border-box; }
     button { background: #10b981; color: #06281e; font-weight: bold; cursor: pointer; border: none; }
     button.sec { background: #374151; color: #fff; }
+    button.warn { background: #f59e0b; color: #1f1300; }
+    button.danger { background: #ef4444; color: #fff; }
     .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid #1f2937; padding-bottom: 12px; margin-bottom: 16px; }
     .card { background: #090d16; padding: 14px; border-radius: 8px; margin-top: 10px; border: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .alerta { background: #7f1d1d; color: #fecaca; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
     .aviso { background: #78350f; color: #fde68a; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
   </style>
@@ -79,9 +82,32 @@
       document.getElementById('loginBox').style.display = 'block';
     }
 
+    async function acaoAgendamento(id, acao) {
+      const headers = { Authorization: `Bearer ${token}` };
+      let r;
+      if (acao === 'falta') {
+        r = await fetch(`/api/agendamentos/${id}/falta`, { method: 'POST', headers });
+      } else if (acao === 'perdoar') {
+        r = await fetch(`/api/agendamentos/${id}/perdoar`, { method: 'POST', headers });
+      } else if (acao === 'cancelar') {
+        r = await fetch(`/api/agendamentos/${id}`, { method: 'DELETE', headers });
+      }
+
+      if (r && (r.status === 401 || r.status === 403)) {
+        sair();
+        return;
+      }
+      if (r && r.ok) {
+        carregarPainel();
+      } else if (r) {
+        const err = await r.json().catch(() => ({}));
+        alert(err.error || 'Não foi possível concluir a ação.');
+      }
+    }
+
     async function carregarPainel() {
       const headers = { Authorization: `Bearer ${token}` };
-      const r = await fetch('/api/admin/agendamentos', { headers });
+      const r = await fetch('/api/painel/resumo', { headers });
 
       if (r.status === 401 || r.status === 403) {
         sair();
@@ -94,23 +120,24 @@
       document.getElementById('loginBox').style.display = 'none';
       document.getElementById('appBox').style.display = 'block';
 
-      if (user.shop) {
-        document.getElementById('shopTitle').textContent = user.shop.name || 'Minha Barbearia';
-        document.getElementById('shopInfo').textContent =
-          `Link de agendamento: /?loja=${user.shop.slug} | Status: ${user.shop.billingStatus}`;
+      const loja = dados.loja || {};
+      const billingStatus = loja.billingStatus || user.billingStatus || 'ACTIVE';
 
-        const banner = document.getElementById('statusBanner');
-        if (user.shop.billingStatus === 'BLOCKED') {
-          banner.innerHTML = '<div class="alerta">Assinatura bloqueada. Novos agendamentos estão pausados até a regularização.</div>';
-        } else if (user.shop.billingStatus === 'OVERDUE') {
-          banner.innerHTML = '<div class="aviso">Pagamento em atraso. Regularize para evitar o bloqueio da agenda.</div>';
-        } else {
-          banner.innerHTML = '';
-        }
+      document.getElementById('shopTitle').textContent = loja.nome || user.shopName || 'Minha Barbearia';
+      document.getElementById('shopInfo').textContent =
+        `Link de agendamento: /?loja=${loja.slug || user.shopSlug || 'barberpro'} | Status: ${billingStatus}`;
+
+      const banner = document.getElementById('statusBanner');
+      if (billingStatus === 'BLOCKED') {
+        banner.innerHTML = '<div class="alerta">Assinatura bloqueada. Novos agendamentos estão pausados até a regularização.</div>';
+      } else if (billingStatus === 'OVERDUE') {
+        banner.innerHTML = '<div class="aviso">Pagamento em atraso. Regularize para evitar o bloqueio da agenda.</div>';
+      } else {
+        banner.innerHTML = '';
       }
 
       const lista = document.getElementById('listaAgendamentos');
-      const agendamentos = Array.isArray(dados) ? dados : (dados.appointments || []);
+      const agendamentos = Array.isArray(dados.agendamentos) ? dados.agendamentos : [];
 
       if (!agendamentos.length) {
         lista.innerHTML = '<p style="color:#9ca3af;">Nenhum agendamento encontrado para esta barbearia.</p>';
@@ -119,15 +146,23 @@
 
       lista.innerHTML = '';
       agendamentos.forEach((a) => {
-        const data = a.startTime ? new Date(a.startTime).toLocaleString('pt-BR') : '';
+        const dataHora = a.data ? `${a.data} ${a.horario || ''}` : '';
+        const foneLimpo = String(a.clienteTelefone || '').replace(/\D/g, '');
+        const foneWa = foneLimpo ? (foneLimpo.startsWith('55') ? foneLimpo : `55${foneLimpo}`) : '';
+
         const div = document.createElement('div');
         div.className = 'card';
         div.innerHTML = `
           <div>
-            <strong>${a.clientName || 'Cliente'}</strong> (${a.clientPhone || 'sem telefone'})<br/>
-            <small>${data} | Status: <strong>${a.status || 'CONFIRMED'}</strong></small>
+            <strong>${a.clienteNome || 'Cliente'}</strong> (${a.clienteTelefone || 'sem telefone'})<br/>
+            <small>${dataHora} | ${a.servicoNome || 'Serviço'} | Status: <strong>${a.status || 'CONFIRMED'}</strong></small>
           </div>
-          ${a.clientPhone ? `<a href="https://wa.me/55${String(a.clientPhone).replace(/\D/g, '')}" target="_blank" style="color:#10b981;font-weight:bold;text-decoration:none;">Chamar no WhatsApp</a>` : ''}
+          <div class="actions">
+            ${foneWa ? `<a href="https://wa.me/${foneWa}" target="_blank" style="color:#10b981;font-weight:bold;text-decoration:none;margin-right:4px;">WhatsApp</a>` : ''}
+            <button class="warn" onclick="acaoAgendamento('${a.id}', 'falta')">Falta</button>
+            <button class="sec" onclick="acaoAgendamento('${a.id}', 'perdoar')">Perdoar</button>
+            <button class="danger" onclick="acaoAgendamento('${a.id}', 'cancelar')">Cancelar</button>
+          </div>
         `;
         lista.appendChild(div);
       });
