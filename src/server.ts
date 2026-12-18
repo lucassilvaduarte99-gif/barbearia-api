@@ -664,7 +664,12 @@ app.post('/api/agendamentos/:id/falta', exigirToken, async (req: AuthRequest, re
     const msgFalta = `Olá ${atual.clientName}, registramos sua falta no horário agendado na *${atual.shop?.name || 'Barbearia'}*. Foi gerada taxa de *R$ ${VALOR_MULTA_FALTA},00* para futuros agendamentos.`;
     const zapResult = await dispararWhatsapp(atual.shop, atual.clientPhone, msgFalta);
 
-    return res.json({ ok: true, valor: VALOR_MULTA_FALTA, whatsapp: zapResult });
+    return res.json({
+      ok: true,
+      valor: VALOR_MULTA_FALTA,
+      whatsapp: zapResult,
+      whatsappLink: (zapResult as any)?.whatsappLink || null,
+    });
   } catch {
     return res.status(500).json({ error: 'Erro ao registrar falta.' });
   }
