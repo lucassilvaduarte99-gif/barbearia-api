@@ -70,6 +70,7 @@
   <script>
     let token = localStorage.getItem('admin_token') || '';
     let todosAgendamentos = [];
+    let avisoWhatsappHtml = '';
 
     function formatarMoeda(v) {
       return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -210,6 +211,7 @@
       localStorage.removeItem('admin_token');
       localStorage.removeItem('admin_user');
       token = '';
+      avisoWhatsappHtml = '';
       document.getElementById('appBox').style.display = 'none';
       document.getElementById('loginBox').style.display = 'block';
     }
@@ -231,11 +233,20 @@
       }
 
       const dados = await r.json().catch(() => ({}));
-      const linkZap = dados?.whatsapp?.whatsappLink || (alvo ? montarLinkFalta(alvo, nomeLoja) : '');
+      const linkZap =
+        dados?.whatsappLink ||
+        dados?.whatsapp?.whatsappLink ||
+        (alvo ? montarLinkFalta(alvo, nomeLoja) : '');
+
       if (linkZap) {
-        window.open(linkZap, '_blank', 'noopener,noreferrer');
+        const janela = window.open(linkZap, '_blank', 'noopener,noreferrer');
+        if (!janela) {
+          avisoWhatsappHtml = `<div class="aviso">Falta registrada. O navegador bloqueou o pop-up — <a href="${linkZap}" target="_blank" rel="noopener noreferrer" style="color:#fff;font-weight:bold;">abrir WhatsApp do cliente</a>.</div>`;
+        } else {
+          avisoWhatsappHtml = '';
+        }
       }
-      carregarPainel();
+      await carregarPainel();
     }
 
     async function cancelarAgendamento(id) {
@@ -276,13 +287,13 @@
         `Link de agendamento: /?loja=${loja.slug || user.shopSlug || 'barberpro'} | Status: ${billingStatus}`;
 
       const banner = document.getElementById('statusBanner');
+      let bannerHtml = avisoWhatsappHtml;
       if (billingStatus === 'BLOCKED') {
-        banner.innerHTML = '<div class="alerta">Assinatura bloqueada. Novos agendamentos estão pausados até a regularização.</div>';
+        bannerHtml += '<div class="alerta">Assinatura bloqueada. Novos agendamentos estão pausados até a regularização.</div>';
       } else if (billingStatus === 'OVERDUE') {
-        banner.innerHTML = '<div class="aviso">Pagamento em atraso. Regularize para evitar o bloqueio da agenda.</div>';
-      } else {
-        banner.innerHTML = '';
+        bannerHtml += '<div class="aviso">Pagamento em atraso. Regularize para evitar o bloqueio da agenda.</div>';
       }
+      banner.innerHTML = bannerHtml;
 
       todosAgendamentos = Array.isArray(dados.agendamentos) ? dados.agendamentos : [];
       calcularFaturamento(todosAgendamentos);
