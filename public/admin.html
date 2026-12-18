@@ -50,6 +50,13 @@
   <script>
     let token = localStorage.getItem('admin_token') || '';
 
+    function formatarDataBR(isoDate) {
+      if (!isoDate) return '';
+      const partes = String(isoDate).split('-');
+      if (partes.length !== 3) return isoDate;
+      return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    }
+
     async function login() {
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
@@ -146,21 +153,23 @@
 
       lista.innerHTML = '';
       agendamentos.forEach((a) => {
-        const dataHora = a.data ? `${a.data} ${a.horario || ''}` : '';
+        const dataFormatada = formatarDataBR(a.data);
+        const dataHora = dataFormatada ? `${dataFormatada} ${a.horario || ''}` : '';
         const foneLimpo = String(a.clienteTelefone || '').replace(/\D/g, '');
         const foneWa = foneLimpo ? (foneLimpo.startsWith('55') ? foneLimpo : `55${foneLimpo}`) : '';
+        const podePerdoar = a.status === 'NO_SHOW' && !a.taxaQuitada;
 
         const div = document.createElement('div');
         div.className = 'card';
         div.innerHTML = `
           <div>
             <strong>${a.clienteNome || 'Cliente'}</strong> (${a.clienteTelefone || 'sem telefone'})<br/>
-            <small>${dataHora} | ${a.servicoNome || 'Serviço'} | Status: <strong>${a.status || 'CONFIRMED'}</strong></small>
+            <small>${dataHora} | ${a.servicoNome || 'Serviço'} | Status: <strong>${a.status || 'CONFIRMED'}</strong>${a.taxaQuitada ? ' | Multa quitada/perdoada' : ''}</small>
           </div>
           <div class="actions">
             ${foneWa ? `<a href="https://wa.me/${foneWa}" target="_blank" style="color:#10b981;font-weight:bold;text-decoration:none;margin-right:4px;">WhatsApp</a>` : ''}
-            <button class="warn" onclick="acaoAgendamento('${a.id}', 'falta')">Falta</button>
-            <button class="sec" onclick="acaoAgendamento('${a.id}', 'perdoar')">Perdoar</button>
+            ${a.status !== 'NO_SHOW' ? `<button class="warn" onclick="acaoAgendamento('${a.id}', 'falta')">Falta</button>` : ''}
+            ${podePerdoar ? `<button class="sec" onclick="acaoAgendamento('${a.id}', 'perdoar')">Perdoar</button>` : ''}
             <button class="danger" onclick="acaoAgendamento('${a.id}', 'cancelar')">Cancelar</button>
           </div>
         `;
