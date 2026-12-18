@@ -20,6 +20,7 @@
     .metric strong { font-size: 20px; color: #10b981; }
     .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
     .toolbar input[type="date"] { width: auto; margin-bottom: 0; }
+    .toolbar input[type="text"] { width: 240px; max-width: 100%; margin-bottom: 0; }
     .card { background: #090d16; padding: 14px; border-radius: 8px; margin-top: 10px; border: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .badge-falta { color: #fbbf24; font-weight: bold; }
@@ -59,6 +60,7 @@
 
     <div class="toolbar">
       <input id="filtroData" type="date" onchange="renderizarLista()" />
+      <input id="filtroBusca" type="text" placeholder="Buscar nome ou telefone..." oninput="renderizarLista()" />
       <button class="sec" onclick="filtrarHoje()">Hoje</button>
       <button class="sec" onclick="limparFiltro()">Todos</button>
     </div>
@@ -140,16 +142,33 @@
 
     function limparFiltro() {
       document.getElementById('filtroData').value = '';
+      const busca = document.getElementById('filtroBusca');
+      if (busca) busca.value = '';
       renderizarLista();
     }
 
     function renderizarLista() {
-      const filtro = document.getElementById('filtroData').value;
+      const filtroData = document.getElementById('filtroData').value;
+      const termo = String(document.getElementById('filtroBusca')?.value || '').trim().toLowerCase();
+      const digitosTermo = termo.replace(/\D/g, '');
       const lista = document.getElementById('listaAgendamentos');
       const nomeLoja = document.getElementById('shopTitle').textContent;
-      const filtrados = filtro
-        ? todosAgendamentos.filter((a) => String(a.data || '') === filtro)
-        : todosAgendamentos;
+
+      const filtrados = todosAgendamentos.filter((a) => {
+        const bateData = !filtroData || String(a.data || '') === filtroData;
+        if (!bateData) return false;
+        if (!termo) return true;
+
+        const nome = String(a.clienteNome || '').toLowerCase();
+        const telTexto = String(a.clienteTelefone || '').toLowerCase();
+        const telDigitos = telTexto.replace(/\D/g, '');
+
+        return (
+          nome.includes(termo) ||
+          telTexto.includes(termo) ||
+          (digitosTermo && telDigitos.includes(digitosTermo))
+        );
+      });
 
       document.getElementById('qtdFiltrada').textContent = String(filtrados.length);
 
