@@ -377,6 +377,7 @@
     let indiceDiaAtual = 0;
     let horarioSelecionado = '';
     let todosAgendamentosCache = [];
+    let horariosLivresCache = {};
     let multaPendenteAtual = 0;
 
     const CATALOGO_BARBA = {
@@ -425,12 +426,6 @@
       { nome: 'Minoxidil Capilar & Barba 5%', desc: 'Fortalecimento e preenchimento de falhas (60ml)', preco: 65 }
     ];
 
-    const HORARIOS_BASE = [
-      '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
-      '13:00', '13:30', '14:00', '14:30', '15:00', '15:30',
-      '16:00', '16:30', '17:00', '17:30', '18:00', '18:30'
-    ];
-
     function horaParaMinutos(hhmm) {
       const [h, m] = String(hhmm).split(':').map(Number);
       return (h || 0) * 60 + (m || 0);
@@ -475,7 +470,7 @@
       }
     }
 
-    function irParaTela(novaEtapa) {
+    async function irParaTela(novaEtapa) {
       etapaAtual = novaEtapa;
       window.scrollTo({ top: 0, behavior: 'smooth' });
 
@@ -509,7 +504,7 @@
         const detalhe = obterDetalheSelecionado();
         const rotuloTopo = detalhe ? `${nome} • ${detalhe}` : nome;
         document.getElementById('resumo-topo-servicos').textContent = `${rotuloTopo} (${duracao} min)`;
-        pularParaProximoDiaLivre(true);
+        await pularParaProximoDiaLivre(true);
       }
 
       if (etapaAtual === 3) {
@@ -892,7 +887,7 @@
     async function buscarPrimeiraRotaValida(urls) {
       for (const url of urls) {
         try {
-          const res = await fetch(urlComLoja(url));
+          const res = await fetch(urlComLoja(url), { cache: 'no-store' });
           if (res.ok) return await res.json();
         } catch (_) {}
       }
@@ -901,7 +896,7 @@
 
     async function carregarDadosIniciais() {
       try {
-        const resInfo = await fetch(urlComLoja('/api/loja-info'));
+        const resInfo = await fetch(urlComLoja('/api/loja-info'), { cache: 'no-store' });
         if (resInfo.ok) {
           const info = await resInfo.json();
           lojaSlug = info.slug;
@@ -914,10 +909,9 @@
         }
       } catch (_) {}
 
-      const [dataServ, dataBarb, dataAgend] = await Promise.all([
+      const [dataServ, dataBarb] = await Promise.all([
         buscarPrimeiraRotaValida(['/api/servicos', '/servicos']),
-        buscarPrimeiraRotaValida(['/api/barbeiros', '/barbeiros']),
-        buscarPrimeiraRotaValida(['/api/agendamentos', '/agendamentos'])
+        buscarPrimeiraRotaValida(['/api/barbeiros', '/barbeiros'])
       ]);
 
       if (dataServ) {
@@ -930,56 +924,59 @@
         barbeiroUnico = { id: '1', nome: 'Barbeiro Principal' };
       }
 
-      if (dataAgend) {
-        todosAgendamentosCache = Array.isArray(dataAgend) ? dataAgend : (dataAgend.agendamentos || dataAgend.appointments || []);
-      }
-
       renderizarServicos();
       irParaTela(0);
     }
 
-    function obterHorariosLivresNoDia(isoData, duracaoNecessaria) {
+    async function buscarHorariosDisponiveisServidor(isoData, duracaoNecessaria) {
       const diaObj = diasDisponiveis.find(d => d.iso === isoData);
       if (diaObj && diaObj.isDomingo) return [];
 
-      const fimExpediente = horaParaMinutos('19:00');
       const agora = new Date();
       const hojeIso = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
       const minutosAgora = agora.getHours() * 60 + agora.getMinutes();
 
-      const ocupados = todosAgendamentosCache
-        .filter(a => a.status !== 'CANCELADO' && a.status !== 'NO_SHOW' && String(a.data || a.date || '').startsWith(isoData))
-        .map(a => {
-          const horaStr = a.horario || a.hora || (a.dataHora ? String(a.dataHora).slice(11, 16) : '00:00');
-          const ini = horaParaMinutos(horaStr);
-          const dur = Number(a.duracaoTotal || a.duracao || 30);
-          return { inicioMin: ini, fimMin: ini + dur };
-        });
+      try {
+        const url = urlComLoja(`/availability?date=${encodeURIComponent(isoData)}&duration=${encodeURIComponent(duracaoNecessaria)}&_t=${Date.now()}`);
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) return [];
+        const lista = await res.json();
+        const livres = Array.isArray(lista) ? lista : [];
 
-      return HORARIOS_BASE.filter(hora => {
-        const inicioSlot = horaParaMinutos(hora);
-        const fimSlot = inicioSlot + duracaoNecessaria;
-        const passado = isoData === hojeIso && inicioSlot <= minutosAgora + 15;
-        const estouraExpediente = fimSlot > fimExpediente;
-        const conflita = ocupados.some(oc => inicioSlot < oc.fimMin && fimSlot > oc.inicioMin);
-        return !passado && !estouraExpediente && !conflita;
-      });
+        return livres.filter((hora) => {
+          if (isoData !== hojeIso) return true;
+          return horaParaMinutos(hora) > minutosAgora + 15;
+        });
+      } catch (_) {
+        return [];
+      }
     }
 
-    function pularParaProximoDiaLivre(mostrarAviso = false) {
+    async function pularParaProximoDiaLivre(mostrarAviso = false) {
       const { duracao } = calcularTotais();
       const durNecessaria = duracao > 0 ? duracao : 30;
       const avisoEl = document.getElementById('aviso-pulo-dia');
+      const gradeEl = document.getElementById('grade-horarios');
 
-      const livresNoAtual = obterHorariosLivresNoDia(diasDisponiveis[indiceDiaAtual].iso, durNecessaria);
+      atualizarCabecalhoData();
+      gradeEl.innerHTML = `<div class="bg-bgCard border border-white/5 rounded-xl p-6 text-center text-xs text-zinc-400">Buscando horários livres...</div>`;
+
+      let livresNoAtual = await buscarHorariosDisponiveisServidor(diasDisponiveis[indiceDiaAtual].iso, durNecessaria);
+      horariosLivresCache[diasDisponiveis[indiceDiaAtual].iso] = livresNoAtual;
 
       if (livresNoAtual.length === 0) {
-        const proximoIdx = diasDisponiveis.findIndex((d, idx) => idx > indiceDiaAtual && obterHorariosLivresNoDia(d.iso, durNecessaria).length > 0);
-        if (proximoIdx !== -1) {
-          const pulouHoje = indiceDiaAtual === 0;
-          indiceDiaAtual = proximoIdx;
-          if (mostrarAviso && pulouHoje) {
-            avisoEl.classList.remove('hidden');
+        const pulouHoje = indiceDiaAtual === 0;
+        for (let idx = indiceDiaAtual + 1; idx < Math.min(diasDisponiveis.length, indiceDiaAtual + 8); idx++) {
+          const dIso = diasDisponiveis[idx].iso;
+          const livres = await buscarHorariosDisponiveisServidor(dIso, durNecessaria);
+          horariosLivresCache[dIso] = livres;
+          if (livres.length > 0) {
+            indiceDiaAtual = idx;
+            livresNoAtual = livres;
+            if (mostrarAviso && pulouHoje) {
+              avisoEl.classList.remove('hidden');
+            }
+            break;
           }
         }
       } else {
@@ -987,18 +984,26 @@
       }
 
       atualizarCabecalhoData();
-      renderizarGradeHorarios();
+      renderizarGradeHorarios(livresNoAtual);
     }
 
-    function mudarDia(delta) {
+    async function mudarDia(delta) {
       const novo = indiceDiaAtual + delta;
       if (novo < 0 || novo >= diasDisponiveis.length) return;
       indiceDiaAtual = novo;
       horarioSelecionado = '';
       document.getElementById('aviso-pulo-dia').classList.add('hidden');
       atualizarCabecalhoData();
-      renderizarGradeHorarios();
       atualizarBarraInferior();
+
+      const gradeEl = document.getElementById('grade-horarios');
+      gradeEl.innerHTML = `<div class="bg-bgCard border border-white/5 rounded-xl p-6 text-center text-xs text-zinc-400">Carregando horários...</div>`;
+
+      const { duracao } = calcularTotais();
+      const durNecessaria = duracao > 0 ? duracao : 30;
+      const livres = await buscarHorariosDisponiveisServidor(diasDisponiveis[indiceDiaAtual].iso, durNecessaria);
+      horariosLivresCache[diasDisponiveis[indiceDiaAtual].iso] = livres;
+      renderizarGradeHorarios(livres);
     }
 
     function atualizarCabecalhoData() {
@@ -1060,13 +1065,15 @@
       };
     }
 
-    function renderizarGradeHorarios() {
+    function renderizarGradeHorarios(livresParam) {
       const container = document.getElementById('grade-horarios');
       const diaAtual = diasDisponiveis[indiceDiaAtual];
       const { duracao } = calcularTotais();
       const durNecessaria = duracao > 0 ? duracao : 30;
 
-      const livres = obterHorariosLivresNoDia(diaAtual.iso, durNecessaria);
+      const livres = Array.isArray(livresParam)
+        ? livresParam
+        : (horariosLivresCache[diaAtual.iso] || []);
 
       if (horarioSelecionado && !livres.includes(horarioSelecionado)) {
         horarioSelecionado = '';
@@ -1182,7 +1189,7 @@
       }
 
       try {
-        const res = await fetch(urlComLoja(`/api/taxa-pendente?telefone=${encodeURIComponent(tel)}`));
+        const res = await fetch(urlComLoja(`/api/taxa-pendente?telefone=${encodeURIComponent(tel)}`), { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           multaPendenteAtual = data.pendente ? Number(data.valor || 25) : 0;
@@ -1225,6 +1232,7 @@
 
       const rotasPost = ['/api/agendamentos', '/agendamentos'];
       let registroCriado = null;
+      let statusResposta = 0;
       let mensagemErro = 'Não foi possível concluir o agendamento.';
 
       for (const rota of rotasPost) {
@@ -1234,12 +1242,14 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
           });
+          statusResposta = res.status;
           const body = await res.json().catch(() => ({}));
           if (res.ok) {
             registroCriado = body;
             break;
           } else if (body.error) {
             mensagemErro = body.error;
+            if (res.status === 409) break;
           }
         } catch (_) {}
       }
@@ -1276,6 +1286,10 @@
         modalSucesso.classList.add('flex');
       } else {
         alert(mensagemErro);
+        if (statusResposta === 409) {
+          horarioSelecionado = '';
+          await irParaTela(2);
+        }
       }
 
       btn.disabled = false;
@@ -1355,8 +1369,9 @@
       const agora = new Date();
       const hojeIso = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
 
-      const proximos = meus.filter(a => a.status !== 'CANCELADO' && a.status !== 'NO_SHOW' && String(a.data) >= hojeIso);
-      const anteriores = meus.filter(a => a.status === 'CANCELADO' || a.status === 'NO_SHOW' || String(a.data) < hojeIso);
+      const isCancelado = (s) => s === 'CANCELADO' || s === 'CANCELLED';
+      const proximos = meus.filter(a => !isCancelado(a.status) && a.status !== 'NO_SHOW' && String(a.data) >= hojeIso);
+      const anteriores = meus.filter(a => isCancelado(a.status) || a.status === 'NO_SHOW' || String(a.data) < hojeIso);
 
       let html = '';
 
@@ -1388,7 +1403,7 @@
         html += `<div class="space-y-2"><p class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Histórico Anterior</p>`;
         html += anteriores.map(a => {
           const dataBr = String(a.data || '').split('-').reverse().join('/');
-          const cancelado = a.status === 'CANCELADO';
+          const cancelado = isCancelado(a.status);
           const faltou = a.status === 'NO_SHOW';
           const nomeEscapado = String(a.servicoNome || '').split('+ Multa')[0].trim().replace(/'/g, "\\'");
           const badgeHtml = faltou
@@ -1451,7 +1466,12 @@
             const atualizados = await buscarPrimeiraRotaValida(['/api/agendamentos', '/agendamentos']);
             if (atualizados) todosAgendamentosCache = atualizados;
             renderizarHistoricoCliente(document.getElementById('busca-telefone').value);
-            if (etapaAtual === 2) renderizarGradeHorarios();
+            if (etapaAtual === 2) {
+              const { duracao } = calcularTotais();
+              const livres = await buscarHorariosDisponiveisServidor(diasDisponiveis[indiceDiaAtual].iso, duracao > 0 ? duracao : 30);
+              horariosLivresCache[diasDisponiveis[indiceDiaAtual].iso] = livres;
+              renderizarGradeHorarios(livres);
+            }
             return;
           }
         } catch (_) {}
