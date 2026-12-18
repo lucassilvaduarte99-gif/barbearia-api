@@ -3,273 +3,137 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BarberPro — Painel da Barbearia</title>
+  <title>Painel da Barbearia</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 24px; }
-    .container { max-width: 940px; margin: 0 auto; }
-    .barra-loja { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 12px 16px; margin-bottom: 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
-    .barra-loja select { padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fbbf24; font-weight: 700; font-size: 0.9rem; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; border-bottom: 1px solid #1e293b; padding-bottom: 16px; }
-    h1 { margin: 0; font-size: 1.5rem; color: #fbbf24; }
-    .controles { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    input[type="date"], button { padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 0.9rem; }
-    button { cursor: pointer; font-weight: 600; transition: 0.2s; }
-    button:hover { background: #334155; }
-    .btn-hoje { background: #d97706; border-color: #d97706; color: #fff; }
-    .btn-hoje:hover { background: #b45309; }
-    .btn-todos { background: #2563eb; border-color: #2563eb; color: #fff; }
-    .btn-todos:hover { background: #1d4ed8; }
-    .btn-link { background: #059669; border-color: #059669; color: #fff; font-size: 0.85rem; padding: 8px 12px; }
-    .btn-link:hover { background: #047857; }
-    .resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
-    .resumo-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; }
-    .resumo-card span { display: block; color: #94a3b8; font-size: 0.85rem; margin-bottom: 4px; }
-    .resumo-card strong { font-size: 1.5rem; color: #fbbf24; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-    .card.noshow { border-color: #991b1b; background: #1e1b24; }
-    .info h3 { margin: 0 0 6px; font-size: 1.1rem; color: #fff; }
-    .info p { margin: 2px 0; color: #94a3b8; font-size: 0.92rem; }
-    .badge { display: inline-block; background: #065f46; color: #6ee7b7; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; margin-top: 6px; margin-right: 6px; }
-    .badge.falta { background: #7f1d1d; color: #fca5a5; }
-    .badge.quitada { background: #334155; color: #cbd5e1; }
-    .acoes { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn-falta { background: #d97706; border-color: #d97706; color: #fff; }
-    .btn-falta:hover { background: #b45309; }
-    .btn-perdoar { background: #0284c7; border-color: #0284c7; color: #fff; }
-    .btn-perdoar:hover { background: #0369a1; }
-    .btn-cancelar { background: #dc2626; border-color: #dc2626; color: #fff; }
-    .btn-cancelar:hover { background: #b91c1c; }
-    .vazio { text-align: center; padding: 40px; color: #94a3b8; background: #1e293b; border-radius: 12px; }
+    body { font-family: Arial, sans-serif; background: #090d16; color: #f8fafc; margin: 0; padding: 24px; }
+    .box { max-width: 960px; margin: 0 auto; background: #111827; padding: 24px; border-radius: 12px; border: 1px solid #1f2937; }
+    input, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #374151; font-size: 14px; }
+    input { background: #090d16; color: #fff; margin-bottom: 10px; width: 100%; box-sizing: border-box; }
+    button { background: #10b981; color: #06281e; font-weight: bold; cursor: pointer; border: none; }
+    button.sec { background: #374151; color: #fff; }
+    .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid #1f2937; padding-bottom: 12px; margin-bottom: 16px; }
+    .card { background: #090d16; padding: 14px; border-radius: 8px; margin-top: 10px; border: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .alerta { background: #7f1d1d; color: #fecaca; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
+    .aviso { background: #78350f; color: #fde68a; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="barra-loja">
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <span style="font-size:0.85rem;color:#94a3b8;">Barbearia:</span>
-        <select id="seletorLoja" onchange="trocarLoja(this.value)"></select>
-        <button type="button" onclick="criarNovaLoja()" style="padding:8px 12px;font-size:0.85rem;">+ Nova Barbearia</button>
-      </div>
-      <button type="button" class="btn-link" onclick="copiarLinkCliente()">Copiar Link de Agendamento</button>
-    </div>
+  <div class="box" id="loginBox">
+    <h2>Acesso do Dono / Barbeiro</h2>
+    <input id="email" type="email" placeholder="E-mail de login" />
+    <input id="password" type="password" placeholder="Senha" />
+    <button onclick="login()">Entrar no Painel</button>
+    <p id="erro" style="color:#fca5a5;"></p>
+  </div>
 
-    <header>
+  <div class="box" id="appBox" style="display:none;">
+    <div class="header">
       <div>
-        <h1 id="tituloBarbearia">BarberPro — Agenda do Barbeiro</h1>
-        <small id="subtituloFiltro" style="color:#94a3b8">Exibindo atendimentos de hoje</small>
+        <h2 id="shopTitle" style="margin:0;">Minha Barbearia</h2>
+        <small id="shopInfo" style="color:#9ca3af;"></small>
       </div>
-      <div class="controles">
-        <input type="date" id="filtroData" />
-        <button class="btn-hoje" onclick="filtrarHoje()">Hoje</button>
-        <button class="btn-todos" onclick="limparFiltro()">Ver Todos</button>
-        <button onclick="carregarAgendamentos()">Atualizar</button>
-      </div>
-    </header>
-
-    <div class="resumo">
-      <div class="resumo-card">
-        <span id="labelClientes">Clientes de Hoje</span>
-        <strong id="totalClientes">0</strong>
-      </div>
-      <div class="resumo-card">
-        <span id="labelFaturamento">Faturamento Previsto (Hoje)</span>
-        <strong id="totalFaturamento">R$ 0,00</strong>
+      <div style="display:flex; gap:8px;">
+        <button class="sec" onclick="carregarPainel()">Atualizar</button>
+        <button class="sec" onclick="sair()">Sair</button>
       </div>
     </div>
 
-    <div id="lista">Carregando agendamentos...</div>
+    <div id="statusBanner"></div>
+
+    <h3>Agendamentos</h3>
+    <div id="listaAgendamentos">Carregando...</div>
   </div>
 
   <script>
-    const params = new URLSearchParams(window.location.search);
-    let lojaAtual = (params.get('loja') || 'barberpro').trim().toLowerCase();
-    const nomeInicial = params.get('nome') || '';
+    let token = localStorage.getItem('admin_token') || '';
 
-    const inputData = document.getElementById('filtroData');
-    const listaEl = document.getElementById('lista');
-    const totalClientesEl = document.getElementById('totalClientes');
-    const totalFaturamentoEl = document.getElementById('totalFaturamento');
-    const subtituloEl = document.getElementById('subtituloFiltro');
-    const labelClientesEl = document.getElementById('labelClientes');
-    const labelFaturamentoEl = document.getElementById('labelFaturamento');
+    async function login() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const erroEl = document.getElementById('erro');
+      erroEl.textContent = '';
 
-    function dataHojeLocal() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-
-    inputData.value = dataHojeLocal();
-    inputData.addEventListener('change', carregarAgendamentos);
-
-    function trocarLoja(novoSlug) {
-      window.location.href = `/admin?loja=${encodeURIComponent(novoSlug)}`;
-    }
-
-    async function criarNovaLoja() {
-      const nome = prompt('Digite o nome da nova barbearia (ex: Barbearia do Zé):');
-      if (!nome || !nome.trim()) return;
-      const res = await fetch('/api/lojas', {
+      const r = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nome: nome.trim() })
+        body: JSON.stringify({ email, password })
       });
-      if (res.ok) {
-        const criada = await res.json();
-        window.location.href = `/admin?loja=${encodeURIComponent(criada.slug)}`;
-      } else {
-        alert('Não foi possível criar a barbearia.');
+      const d = await r.json();
+
+      if (!r.ok || !d.token) {
+        erroEl.textContent = d.error || 'E-mail ou senha inválidos.';
+        return;
       }
+
+      token = d.token;
+      localStorage.setItem('admin_token', token);
+      if (d.user) localStorage.setItem('admin_user', JSON.stringify(d.user));
+      carregarPainel();
     }
 
-    function copiarLinkCliente() {
-      const url = `${window.location.origin}/?loja=${encodeURIComponent(lojaAtual)}`;
-      navigator.clipboard.writeText(url).then(() => {
-        alert(`Link copiado!\n${url}\n\nEnvie este link para o barbeiro colocar na bio do Instagram e WhatsApp.`);
-      }).catch(() => {
-        prompt('Copie o link abaixo:', url);
+    function sair() {
+      localStorage.removeItem('admin_token');
+      localStorage.removeItem('admin_user');
+      token = '';
+      document.getElementById('appBox').style.display = 'none';
+      document.getElementById('loginBox').style.display = 'block';
+    }
+
+    async function carregarPainel() {
+      const headers = { Authorization: `Bearer ${token}` };
+      const r = await fetch('/api/admin/agendamentos', { headers });
+
+      if (r.status === 401 || r.status === 403) {
+        sair();
+        return;
+      }
+
+      const dados = await r.json();
+      const user = JSON.parse(localStorage.getItem('admin_user') || '{}');
+
+      document.getElementById('loginBox').style.display = 'none';
+      document.getElementById('appBox').style.display = 'block';
+
+      if (user.shop) {
+        document.getElementById('shopTitle').textContent = user.shop.name || 'Minha Barbearia';
+        document.getElementById('shopInfo').textContent =
+          `Link de agendamento: /?loja=${user.shop.slug} | Status: ${user.shop.billingStatus}`;
+
+        const banner = document.getElementById('statusBanner');
+        if (user.shop.billingStatus === 'BLOCKED') {
+          banner.innerHTML = '<div class="alerta">Assinatura bloqueada. Novos agendamentos estão pausados até a regularização.</div>';
+        } else if (user.shop.billingStatus === 'OVERDUE') {
+          banner.innerHTML = '<div class="aviso">Pagamento em atraso. Regularize para evitar o bloqueio da agenda.</div>';
+        } else {
+          banner.innerHTML = '';
+        }
+      }
+
+      const lista = document.getElementById('listaAgendamentos');
+      const agendamentos = Array.isArray(dados) ? dados : (dados.appointments || []);
+
+      if (!agendamentos.length) {
+        lista.innerHTML = '<p style="color:#9ca3af;">Nenhum agendamento encontrado para esta barbearia.</p>';
+        return;
+      }
+
+      lista.innerHTML = '';
+      agendamentos.forEach((a) => {
+        const data = a.startTime ? new Date(a.startTime).toLocaleString('pt-BR') : '';
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `
+          <div>
+            <strong>${a.clientName || 'Cliente'}</strong> (${a.clientPhone || 'sem telefone'})<br/>
+            <small>${data} | Status: <strong>${a.status || 'CONFIRMED'}</strong></small>
+          </div>
+          ${a.clientPhone ? `<a href="https://wa.me/55${String(a.clientPhone).replace(/\D/g, '')}" target="_blank" style="color:#10b981;font-weight:bold;text-decoration:none;">Chamar no WhatsApp</a>` : ''}
+        `;
+        lista.appendChild(div);
       });
     }
 
-    async function inicializarLojas() {
-      try {
-        const infoQuery = nomeInicial ? `?loja=${encodeURIComponent(lojaAtual)}&nome=${encodeURIComponent(nomeInicial)}` : `?loja=${encodeURIComponent(lojaAtual)}`;
-        const resInfo = await fetch(`/api/loja-info${infoQuery}`);
-        if (resInfo.ok) {
-          const info = await resInfo.json();
-          lojaAtual = info.slug;
-          document.getElementById('tituloBarbearia').textContent = `${info.nome} — Agenda`;
-        }
-
-        const resLojas = await fetch('/api/lojas');
-        if (resLojas.ok) {
-          const lojas = await resLojas.json();
-          const sel = document.getElementById('seletorLoja');
-          sel.innerHTML = lojas.map(l =>
-            `<option value="${l.slug}" ${l.slug === lojaAtual ? 'selected' : ''}>${l.nome} (${l.slug})</option>`
-          ).join('');
-        }
-      } catch (_) {}
-    }
-
-    function filtrarHoje() {
-      inputData.value = dataHojeLocal();
-      carregarAgendamentos();
-    }
-
-    function limparFiltro() {
-      inputData.value = '';
-      carregarAgendamentos();
-    }
-
-    async function carregarAgendamentos() {
-      listaEl.innerHTML = '<div class="vazio">Carregando agendamentos...</div>';
-      const hoje = dataHojeLocal();
-      const dataSelecionada = inputData.value;
-
-      if (!dataSelecionada) {
-        subtituloEl.textContent = 'Exibindo todos os agendamentos';
-        labelClientesEl.textContent = 'Total de Clientes (Todos)';
-        labelFaturamentoEl.textContent = 'Faturamento Previsto (Todos)';
-      } else if (dataSelecionada === hoje) {
-        subtituloEl.textContent = `Exibindo atendimentos de hoje (${dataSelecionada})`;
-        labelClientesEl.textContent = 'Clientes de Hoje';
-        labelFaturamentoEl.textContent = 'Faturamento Previsto (Hoje)';
-      } else {
-        subtituloEl.textContent = `Exibindo atendimentos de ${dataSelecionada}`;
-        labelClientesEl.textContent = `Clientes em ${dataSelecionada}`;
-        labelFaturamentoEl.textContent = `Faturamento Previsto (${dataSelecionada})`;
-      }
-
-      try {
-        const paramsApi = new URLSearchParams({ loja: lojaAtual });
-        if (dataSelecionada) paramsApi.set('data', dataSelecionada);
-
-        const res = await fetch(`/api/agendamentos?${paramsApi.toString()}`);
-        const dados = await res.json();
-
-        const visiveis = Array.isArray(dados)
-          ? dados.filter(item => item.status !== 'CANCELADO')
-          : [];
-
-        const confirmados = visiveis.filter(item => item.status !== 'NO_SHOW');
-        const soma = confirmados.reduce((acc, item) => acc + Number(item.valorTotal || 0), 0);
-        totalClientesEl.textContent = String(confirmados.length);
-        totalFaturamentoEl.textContent = `R$ ${soma.toFixed(2).replace('.', ',')}`;
-
-        if (visiveis.length === 0) {
-          listaEl.innerHTML = '<div class="vazio">Nenhum agendamento encontrado para este filtro.</div>';
-          return;
-        }
-
-        visiveis.sort((a, b) => {
-          const chaveA = `${a.data || ''}T${String(a.horario || '00:00').padStart(5, '0')}`;
-          const chaveB = `${b.data || ''}T${String(b.horario || '00:00').padStart(5, '0')}`;
-          return chaveA.localeCompare(chaveB);
-        });
-
-        listaEl.innerHTML = visiveis.map(item => {
-          const isNoShow = item.status === 'NO_SHOW';
-          const multaPendente = isNoShow && !item.taxaQuitada;
-          const idEsc = String(item.id).replace(/'/g, "\\'");
-
-          return `
-            <div class="card ${isNoShow ? 'noshow' : ''}">
-              <div class="info">
-                <h3>${item.horario} — ${item.clienteNome || 'Cliente'}</h3>
-                <p><strong>Serviço:</strong> ${item.servicoNome || 'Serviço'} (${item.duracaoTotal || 30} min)</p>
-                <p><strong>Data:</strong> ${item.data} &bull; <strong>Telefone:</strong> ${item.clienteTelefone || 'Não informado'} &bull; <strong>Valor:</strong> R$ ${Number(item.valorTotal || 0).toFixed(2)}</p>
-                ${isNoShow
-                  ? `<span class="badge falta">FALTOU (NO-SHOW)</span>
-                     <span class="badge ${multaPendente ? 'falta' : 'quitada'}">
-                       ${multaPendente ? 'Multa R$ 25,00 pendente' : 'Taxa quitada / perdoada'}
-                     </span>`
-                  : `<span class="badge">${item.status || 'CONFIRMED'}</span>`
-                }
-              </div>
-              <div class="acoes">
-                ${!isNoShow
-                  ? `<button class="btn-falta" onclick="marcarFalta('${idEsc}')">Faltou (+R$ 25)</button>`
-                  : multaPendente
-                    ? `<button class="btn-perdoar" onclick="perdoarTaxa('${idEsc}')">Perdoar Taxa</button>`
-                    : ''
-                }
-                <button class="btn-cancelar" onclick="cancelar('${idEsc}')">Cancelar Horário</button>
-              </div>
-            </div>
-          `;
-        }).join('');
-      } catch (err) {
-        listaEl.innerHTML = '<div class="vazio">Erro ao carregar agendamentos.</div>';
-      }
-    }
-
-    async function marcarFalta(id) {
-      if (!confirm('Confirmar falta (No-Show)? Uma multa de R$ 25,00 será cobrada automaticamente no próximo corte deste número.')) return;
-      const res = await fetch(`/api/agendamentos/${encodeURIComponent(id)}/falta?loja=${encodeURIComponent(lojaAtual)}`, { method: 'POST' });
-      if (res.ok) carregarAgendamentos();
-      else alert('Erro ao registrar falta.');
-    }
-
-    async function perdoarTaxa(id) {
-      if (!confirm('Deseja perdoar/abonar a multa de R$ 25,00 deste cliente?')) return;
-      const res = await fetch(`/api/agendamentos/${encodeURIComponent(id)}/perdoar?loja=${encodeURIComponent(lojaAtual)}`, { method: 'POST' });
-      if (res.ok) carregarAgendamentos();
-      else alert('Erro ao perdoar taxa.');
-    }
-
-    async function cancelar(id) {
-      if (!confirm('Deseja remover este agendamento e liberar o horário sem multa?')) return;
-      try {
-        const res = await fetch(`/api/agendamentos/${encodeURIComponent(id)}?loja=${encodeURIComponent(lojaAtual)}`, { method: 'DELETE' });
-        if (!res.ok) throw new Error();
-        carregarAgendamentos();
-      } catch {
-        alert('Não foi possível cancelar o agendamento.');
-      }
-    }
-
-    inicializarLojas().then(carregarAgendamentos);
+    if (token) carregarPainel();
   </script>
 </body>
 </html>
