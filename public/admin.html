@@ -6,7 +6,7 @@
   <title>Painel da Barbearia</title>
   <style>
     body { font-family: Arial, sans-serif; background: #090d16; color: #f8fafc; margin: 0; padding: 24px; }
-    .box { max-width: 960px; margin: 0 auto; background: #111827; padding: 24px; border-radius: 12px; border: 1px solid #1f2937; }
+    .box { max-width: 980px; margin: 0 auto; background: #111827; padding: 24px; border-radius: 12px; border: 1px solid #1f2937; }
     input, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #374151; font-size: 14px; }
     input { background: #090d16; color: #fff; margin-bottom: 10px; width: 100%; box-sizing: border-box; }
     button { background: #10b981; color: #06281e; font-weight: bold; cursor: pointer; border: none; }
@@ -14,6 +14,12 @@
     button.warn { background: #f59e0b; color: #1f1300; }
     button.danger { background: #ef4444; color: #fff; }
     .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid #1f2937; padding-bottom: 12px; margin-bottom: 16px; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .metric { background: #090d16; border: 1px solid #1f2937; border-radius: 10px; padding: 14px; }
+    .metric small { color: #9ca3af; display: block; margin-bottom: 4px; }
+    .metric strong { font-size: 20px; color: #10b981; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    .toolbar input[type="date"] { width: auto; margin-bottom: 0; }
     .card { background: #090d16; padding: 14px; border-radius: 8px; margin-top: 10px; border: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .alerta { background: #7f1d1d; color: #fecaca; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
@@ -43,18 +49,127 @@
 
     <div id="statusBanner"></div>
 
+    <div class="metrics">
+      <div class="metric"><small>Faturamento Hoje</small><strong id="fatDia">R$ 0,00</strong></div>
+      <div class="metric"><small>Faturamento Semana</small><strong id="fatSemana">R$ 0,00</strong></div>
+      <div class="metric"><small>Faturamento Mês</small><strong id="fatMes">R$ 0,00</strong></div>
+      <div class="metric"><small>Agendamentos (Filtro)</small><strong id="qtdFiltrada">0</strong></div>
+    </div>
+
+    <div class="toolbar">
+      <input id="filtroData" type="date" onchange="renderizarLista()" />
+      <button class="sec" onclick="filtrarHoje()">Hoje</button>
+      <button class="sec" onclick="limparFiltro()">Todos</button>
+    </div>
+
     <h3>Agendamentos</h3>
     <div id="listaAgendamentos">Carregando...</div>
   </div>
 
   <script>
     let token = localStorage.getItem('admin_token') || '';
+    let todosAgendamentos = [];
+
+    function formatarMoeda(v) {
+      return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function dataHojeISO() {
+      const agora = new Date();
+      const y = agora.getFullYear();
+      const m = String(agora.getMonth() + 1).padStart(2, '0');
+      const d = String(agora.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
 
     function formatarDataBR(isoDate) {
       if (!isoDate) return '';
       const partes = String(isoDate).split('-');
       if (partes.length !== 3) return isoDate;
       return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    }
+
+    function calcularFaturamento(lista) {
+      const hojeStr = dataHojeISO();
+      const [yH, mH, dH] = hojeStr.split('-').map(Number);
+      const hojeDate = new Date(yH, mH - 1, dH);
+      const diaSemana = hojeDate.getDay();
+      const diffSegunda = diaSemana === 0 ? 6 : diaSemana - 1;
+      const inicioSemana = new Date(yH, mH - 1, dH - diffSegunda);
+      const fimSemana = new Date(inicioSemana.getFullYear(), inicioSemana.getMonth(), inicioSemana.getDate() + 6);
+
+      let dia = 0;
+      let semana = 0;
+      let mes = 0;
+
+      lista.forEach((a) => {
+        if (a.status === 'CANCELLED') return;
+        const iso = String(a.data || '');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
+        const [y, m, d] = iso.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        const valor = a.status === 'NO_SHOW'
+          ? (a.taxaQuitada ? 0 : Number(a.taxaFaltaValor || 25))
+          : Number(a.valorTotal || 0);
+
+        if (iso === hojeStr) dia += valor;
+        if (dt >= inicioSemana && dt <= fimSemana) semana += valor;
+        if (y === yH && m === mH) mes += valor;
+      });
+
+      document.getElementById('fatDia').textContent = formatarMoeda(dia);
+      document.getElementById('fatSemana').textContent = formatarMoeda(semana);
+      document.getElementById('fatMes').textContent = formatarMoeda(mes);
+    }
+
+    function filtrarHoje() {
+      document.getElementById('filtroData').value = dataHojeISO();
+      renderizarLista();
+    }
+
+    function limparFiltro() {
+      document.getElementById('filtroData').value = '';
+      renderizarLista();
+    }
+
+    function renderizarLista() {
+      const filtro = document.getElementById('filtroData').value;
+      const lista = document.getElementById('listaAgendamentos');
+      const filtrados = filtro
+        ? todosAgendamentos.filter((a) => String(a.data || '') === filtro)
+        : todosAgendamentos;
+
+      document.getElementById('qtdFiltrada').textContent = String(filtrados.length);
+
+      if (!filtrados.length) {
+        lista.innerHTML = '<p style="color:#9ca3af;">Nenhum agendamento encontrado para o filtro selecionado.</p>';
+        return;
+      }
+
+      lista.innerHTML = '';
+      filtrados.forEach((a) => {
+        const dataFormatada = formatarDataBR(a.data);
+        const dataHora = dataFormatada ? `${dataFormatada} ${a.horario || ''}` : '';
+        const foneLimpo = String(a.clienteTelefone || '').replace(/\D/g, '');
+        const foneWa = foneLimpo ? (foneLimpo.startsWith('55') ? foneLimpo : `55${foneLimpo}`) : '';
+        const podePerdoar = a.status === 'NO_SHOW' && !a.taxaQuitada;
+
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `
+          <div>
+            <strong>${a.clienteNome || 'Cliente'}</strong> (${a.clienteTelefone || 'sem telefone'})<br/>
+            <small>${dataHora} | ${a.servicoNome || 'Serviço'} | ${formatarMoeda(a.valorTotal)} | Status: <strong>${a.status || 'CONFIRMED'}</strong>${a.taxaQuitada ? ' | Multa quitada/perdoada' : ''}</small>
+          </div>
+          <div class="actions">
+            ${foneWa ? `<a href="https://wa.me/${foneWa}" target="_blank" style="color:#10b981;font-weight:bold;text-decoration:none;margin-right:4px;">WhatsApp</a>` : ''}
+            ${a.status !== 'NO_SHOW' ? `<button class="warn" onclick="acaoAgendamento('${a.id}', 'falta')">Falta</button>` : ''}
+            ${podePerdoar ? `<button class="sec" onclick="acaoAgendamento('${a.id}', 'perdoar')">Perdoar</button>` : ''}
+            <button class="danger" onclick="acaoAgendamento('${a.id}', 'cancelar')">Cancelar</button>
+          </div>
+        `;
+        lista.appendChild(div);
+      });
     }
 
     async function login() {
@@ -143,38 +258,9 @@
         banner.innerHTML = '';
       }
 
-      const lista = document.getElementById('listaAgendamentos');
-      const agendamentos = Array.isArray(dados.agendamentos) ? dados.agendamentos : [];
-
-      if (!agendamentos.length) {
-        lista.innerHTML = '<p style="color:#9ca3af;">Nenhum agendamento encontrado para esta barbearia.</p>';
-        return;
-      }
-
-      lista.innerHTML = '';
-      agendamentos.forEach((a) => {
-        const dataFormatada = formatarDataBR(a.data);
-        const dataHora = dataFormatada ? `${dataFormatada} ${a.horario || ''}` : '';
-        const foneLimpo = String(a.clienteTelefone || '').replace(/\D/g, '');
-        const foneWa = foneLimpo ? (foneLimpo.startsWith('55') ? foneLimpo : `55${foneLimpo}`) : '';
-        const podePerdoar = a.status === 'NO_SHOW' && !a.taxaQuitada;
-
-        const div = document.createElement('div');
-        div.className = 'card';
-        div.innerHTML = `
-          <div>
-            <strong>${a.clienteNome || 'Cliente'}</strong> (${a.clienteTelefone || 'sem telefone'})<br/>
-            <small>${dataHora} | ${a.servicoNome || 'Serviço'} | Status: <strong>${a.status || 'CONFIRMED'}</strong>${a.taxaQuitada ? ' | Multa quitada/perdoada' : ''}</small>
-          </div>
-          <div class="actions">
-            ${foneWa ? `<a href="https://wa.me/${foneWa}" target="_blank" style="color:#10b981;font-weight:bold;text-decoration:none;margin-right:4px;">WhatsApp</a>` : ''}
-            ${a.status !== 'NO_SHOW' ? `<button class="warn" onclick="acaoAgendamento('${a.id}', 'falta')">Falta</button>` : ''}
-            ${podePerdoar ? `<button class="sec" onclick="acaoAgendamento('${a.id}', 'perdoar')">Perdoar</button>` : ''}
-            <button class="danger" onclick="acaoAgendamento('${a.id}', 'cancelar')">Cancelar</button>
-          </div>
-        `;
-        lista.appendChild(div);
-      });
+      todosAgendamentos = Array.isArray(dados.agendamentos) ? dados.agendamentos : [];
+      calcularFaturamento(todosAgendamentos);
+      renderizarLista();
     }
 
     if (token) carregarPainel();
