@@ -17,7 +17,8 @@
     .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
     .metric { background: #090d16; border: 1px solid #1f2937; border-radius: 10px; padding: 14px; }
     .metric small { color: #9ca3af; display: block; margin-bottom: 4px; }
-    .metric strong { font-size: 20px; color: #10b981; }
+    .metric strong { font-size: 20px; color: #10b981; display: block; }
+    .metric span { font-size: 11px; color: #9ca3af; display: block; margin-top: 4px; }
     .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
     .toolbar input[type="date"] { width: auto; margin-bottom: 0; }
     .toolbar input[type="text"] { width: 240px; max-width: 100%; margin-bottom: 0; }
@@ -52,10 +53,26 @@
     <div id="statusBanner"></div>
 
     <div class="metrics">
-      <div class="metric"><small>Faturamento Hoje</small><strong id="fatDia">R$ 0,00</strong></div>
-      <div class="metric"><small>Faturamento Semana</small><strong id="fatSemana">R$ 0,00</strong></div>
-      <div class="metric"><small>Faturamento Mês</small><strong id="fatMes">R$ 0,00</strong></div>
-      <div class="metric"><small>Agendamentos (Filtro)</small><strong id="qtdFiltrada">0</strong></div>
+      <div class="metric">
+        <small>Faturamento Hoje</small>
+        <strong id="fatDia">R$ 0,00</strong>
+        <span id="prevDia">Previsto: R$ 0,00</span>
+      </div>
+      <div class="metric">
+        <small>Faturamento Semana</small>
+        <strong id="fatSemana">R$ 0,00</strong>
+        <span id="prevSemana">Previsto: R$ 0,00</span>
+      </div>
+      <div class="metric">
+        <small>Faturamento Mês</small>
+        <strong id="fatMes">R$ 0,00</strong>
+        <span id="prevMes">Previsto: R$ 0,00</span>
+      </div>
+      <div class="metric">
+        <small>Agendamentos (Filtro)</small>
+        <strong id="qtdFiltrada">0</strong>
+        <span id="multasPendentesInfo">Multas em aberto: 0</span>
+      </div>
     </div>
 
     <div class="toolbar">
@@ -112,28 +129,44 @@
       const inicioSemana = new Date(yH, mH - 1, dH - diffSegunda);
       const fimSemana = new Date(inicioSemana.getFullYear(), inicioSemana.getMonth(), inicioSemana.getDate() + 6);
 
-      let dia = 0;
-      let semana = 0;
-      let mes = 0;
+      let dia = 0, semana = 0, mes = 0;
+      let prevDia = 0, prevSemana = 0, prevMes = 0;
+      let multasAbertasQtd = 0;
+      let multasAbertasValor = 0;
 
       lista.forEach((a) => {
-        if (a.status === 'CANCELLED') return;
         const iso = String(a.data || '');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
         const [y, m, d] = iso.split('-').map(Number);
         const dt = new Date(y, m - 1, d);
-        const valor = a.status === 'NO_SHOW'
-          ? (a.taxaQuitada ? 0 : Number(a.taxaFaltaValor || 25))
-          : Number(a.valorTotal || 0);
+        const valor = Number(a.valorTotal || 0);
 
-        if (iso === hojeStr) dia += valor;
-        if (dt >= inicioSemana && dt <= fimSemana) semana += valor;
-        if (y === yH && m === mH) mes += valor;
+        if (a.status === 'NO_SHOW' && !a.taxaQuitada) {
+          multasAbertasQtd += 1;
+          multasAbertasValor += Number(a.taxaFaltaValor || 25);
+        }
+
+        if (a.status === 'COMPLETED') {
+          if (iso === hojeStr) dia += valor;
+          if (dt >= inicioSemana && dt <= fimSemana) semana += valor;
+          if (y === yH && m === mH) mes += valor;
+        } else if (a.status === 'CONFIRMED') {
+          if (iso === hojeStr) prevDia += valor;
+          if (dt >= inicioSemana && dt <= fimSemana) prevSemana += valor;
+          if (y === yH && m === mH) prevMes += valor;
+        }
       });
 
       document.getElementById('fatDia').textContent = formatarMoeda(dia);
       document.getElementById('fatSemana').textContent = formatarMoeda(semana);
       document.getElementById('fatMes').textContent = formatarMoeda(mes);
+
+      document.getElementById('prevDia').textContent = `Previsto: ${formatarMoeda(prevDia)}`;
+      document.getElementById('prevSemana').textContent = `Previsto: ${formatarMoeda(prevSemana)}`;
+      document.getElementById('prevMes').textContent = `Previsto: ${formatarMoeda(prevMes)}`;
+
+      document.getElementById('multasPendentesInfo').textContent =
+        `Multas em aberto: ${multasAbertasQtd} (${formatarMoeda(multasAbertasValor)})`;
     }
 
     function filtrarHoje() {
