@@ -638,6 +638,46 @@ app.get('/api/painel/resumo', exigirToken, async (req: AuthRequest, res: Respons
   }
 });
 
+app.post('/api/agendamentos/concluir-lote', exigirToken, async (req: AuthRequest, res: Response) => {
+  try {
+    const auth = req.auth!;
+    const idsRaw = Array.isArray(req.body?.ids) ? req.body.ids.map(String).filter(Boolean) : [];
+    const dataFiltro = req.body?.data ? String(req.body.data).trim() : '';
+
+    const slugAlvo =
+      auth.role === UserRole.MASTER ? extrairSlugLoja(req) : auth.slug || 'barberpro';
+
+    const { shop } = await obterOuCriarLoja(slugAlvo);
+    if (auth.role !== UserRole.MASTER && auth.shopId !== shop.id) {
+      return res.status(403).json({ error: 'Acesso negado a outra barbearia.' });
+    }
+
+    const whereClause: any = {
+      shopId: shop.id,
+      status: AppointmentStatus.CONFIRMED,
+    };
+
+    if (idsRaw.length > 0) {
+      whereClause.id = { in: idsRaw };
+    } else if (dataFiltro) {
+      whereClause.startTime = {
+        gte: new Date(`${dataFiltro}T00:00:00.000Z`),
+        lte: new Date(`${dataFiltro}T23:59:59.999Z`),
+      };
+    }
+
+    const resultado = await prisma.appointment.updateMany({
+      where: whereClause,
+      data: { status: AppointmentStatus.COMPLETED },
+    });
+
+    return res.json({ ok: true, atualizados: resultado.count });
+  } catch (err) {
+    console.error('Erro ao concluir lote:', err);
+    return res.status(500).json({ error: 'Erro ao concluir agendamentos em lote.' });
+  }
+});
+
 app.post('/api/agendamentos/:id/concluir', exigirToken, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;

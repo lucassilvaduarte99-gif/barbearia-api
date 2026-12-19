@@ -63,6 +63,7 @@
       <input id="filtroBusca" type="text" placeholder="Buscar nome ou telefone..." oninput="renderizarLista()" />
       <button class="sec" onclick="filtrarHoje()">Hoje</button>
       <button class="sec" onclick="limparFiltro()">Todos</button>
+      <button id="btnConcluirTodos" onclick="concluirTodosFiltrados()">Concluir todos</button>
     </div>
 
     <h3>Agendamentos</h3>
@@ -147,13 +148,12 @@
       renderizarLista();
     }
 
-    function renderizarLista() {
+    function obterFiltrados() {
       const filtroData = document.getElementById('filtroData').value;
       const termo = String(document.getElementById('filtroBusca')?.value || '').trim().toLowerCase();
       const digitosTermo = termo.replace(/\D/g, '');
-      const lista = document.getElementById('listaAgendamentos');
 
-      const filtrados = todosAgendamentos.filter((a) => {
+      return todosAgendamentos.filter((a) => {
         const bateData = !filtroData || String(a.data || '') === filtroData;
         if (!bateData) return false;
         if (!termo) return true;
@@ -168,8 +168,23 @@
           (digitosTermo && telDigitos.includes(digitosTermo))
         );
       });
+    }
+
+    function renderizarLista() {
+      const filtrados = obterFiltrados();
+      const lista = document.getElementById('listaAgendamentos');
 
       document.getElementById('qtdFiltrada').textContent = String(filtrados.length);
+
+      const confirmadosFiltrados = filtrados.filter((a) => a.status === 'CONFIRMED');
+      const btnLote = document.getElementById('btnConcluirTodos');
+      if (btnLote) {
+        btnLote.textContent = confirmadosFiltrados.length
+          ? `Concluir todos (${confirmadosFiltrados.length})`
+          : 'Concluir todos';
+        btnLote.disabled = confirmadosFiltrados.length === 0;
+        btnLote.style.opacity = confirmadosFiltrados.length === 0 ? '0.5' : '1';
+      }
 
       if (!filtrados.length) {
         lista.innerHTML = '<p style="color:#9ca3af;">Nenhum agendamento encontrado para o filtro selecionado.</p>';
@@ -201,6 +216,52 @@
         `;
         lista.appendChild(div);
       });
+    }
+
+    async function concluirTodosFiltrados() {
+      const filtroData = document.getElementById('filtroData').value;
+      const alvos = obterFiltrados().filter((a) => a.status === 'CONFIRMED');
+
+      if (!alvos.length) {
+        alert('Não há agendamentos CONFIRMED no filtro atual.');
+        return;
+      }
+
+      const descricaoEscopo = filtroData ? `do dia ${formatarDataBR(filtroData)}` : 'do filtro atual';
+      const ok = confirm(`Marcar ${alvos.length} agendamento(s) confirmado(s) ${descricaoEscopo} como CONCLUÍDO?`);
+      if (!ok) return;
+
+      const btnLote = document.getElementById('btnConcluirTodos');
+      if (btnLote) btnLote.disabled = true;
+
+      const user = JSON.parse(localStorage.getItem('admin_user') || '{}');
+      const slugQuery = user?.shopSlug ? `?loja=${encodeURIComponent(user.shopSlug)}` : '';
+
+      const r = await fetch(`/api/agendamentos/concluir-lote${slugQuery}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          ids: alvos.map((a) => a.id),
+          data: filtroData || undefined,
+        }),
+      });
+
+      if (r.status === 401 || r.status === 403) {
+        sair();
+        return;
+      }
+
+      if (!r.ok) {
+        const err = await r.json().catch(() => ({}));
+        alert(err.error || 'Não foi possível concluir os agendamentos em lote.');
+        if (btnLote) btnLote.disabled = false;
+        return;
+      }
+
+      await carregarPainel();
     }
 
     async function login() {
