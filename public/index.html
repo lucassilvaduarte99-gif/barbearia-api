@@ -231,9 +231,13 @@
           <span class="text-zinc-400">Duração Estimada</span>
           <span id="conf-duracao" class="font-medium text-zinc-200">0 min</span>
         </div>
+        <div class="flex justify-between">
+          <span class="text-zinc-400">Valor do Serviço</span>
+          <span id="conf-subtotal-servico" class="font-medium text-zinc-200">R$ 0,00</span>
+        </div>
         <div id="linha-multa-pendente" class="hidden justify-between text-amber-400">
           <span>Multa por falta anterior</span>
-          <span class="font-bold">+ R$ 25,00</span>
+          <span id="conf-valor-multa" class="font-bold">+ R$ 25,00</span>
         </div>
         <div class="flex justify-between pt-2.5 border-t border-white/5 text-base">
           <span class="text-zinc-300 font-semibold">Valor Total</span>
@@ -1164,10 +1168,13 @@
       document.getElementById('conf-servicos').textContent = resumoServico;
       document.getElementById('conf-data-hora').textContent = `${diaIso.split('-').reverse().join('/')} às ${horarioSelecionado}`;
       document.getElementById('conf-duracao').textContent = `${duracao} min`;
+      document.getElementById('conf-subtotal-servico').textContent = formatarMoeda(preco);
 
       const linhaMulta = document.getElementById('linha-multa-pendente');
       const alertaMulta = document.getElementById('alerta-multa-cliente');
+      const valorMultaEl = document.getElementById('conf-valor-multa');
       if (multaPendenteAtual > 0) {
+        if (valorMultaEl) valorMultaEl.textContent = `+ ${formatarMoeda(multaPendenteAtual)}`;
         linhaMulta.classList.remove('hidden');
         linhaMulta.classList.add('flex');
         alertaMulta.classList.remove('hidden');
