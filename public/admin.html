@@ -152,7 +152,6 @@
       const termo = String(document.getElementById('filtroBusca')?.value || '').trim().toLowerCase();
       const digitosTermo = termo.replace(/\D/g, '');
       const lista = document.getElementById('listaAgendamentos');
-      const nomeLoja = document.getElementById('shopTitle').textContent;
 
       const filtrados = todosAgendamentos.filter((a) => {
         const bateData = !filtroData || String(a.data || '') === filtroData;
@@ -194,6 +193,8 @@
           </div>
           <div class="actions">
             ${foneWa ? `<a href="https://wa.me/${foneWa}" target="_blank" style="color:#10b981;font-weight:bold;text-decoration:none;margin-right:4px;">WhatsApp</a>` : ''}
+            ${a.status === 'CONFIRMED' ? `<button onclick="concluirAgendamento('${a.id}')">Concluir</button>` : ''}
+            ${multaPendente ? `<button class="sec" onclick="quitarMulta('${a.id}')">Quitar multa</button>` : ''}
             ${a.status !== 'NO_SHOW' ? `<button class="warn" onclick="marcarFalta('${a.id}')">Falta</button>` : ''}
             <button class="danger" onclick="cancelarAgendamento('${a.id}')">Cancelar</button>
           </div>
@@ -233,6 +234,36 @@
       avisoWhatsappHtml = '';
       document.getElementById('appBox').style.display = 'none';
       document.getElementById('loginBox').style.display = 'block';
+    }
+
+    async function concluirAgendamento(id) {
+      const headers = { Authorization: `Bearer ${token}` };
+      const r = await fetch(`/api/agendamentos/${id}/concluir`, { method: 'POST', headers });
+      if (r.status === 401 || r.status === 403) {
+        sair();
+        return;
+      }
+      if (!r.ok) {
+        const err = await r.json().catch(() => ({}));
+        alert(err.error || 'Não foi possível concluir o agendamento.');
+        return;
+      }
+      await carregarPainel();
+    }
+
+    async function quitarMulta(id) {
+      const headers = { Authorization: `Bearer ${token}` };
+      const r = await fetch(`/api/agendamentos/${id}/perdoar`, { method: 'POST', headers });
+      if (r.status === 401 || r.status === 403) {
+        sair();
+        return;
+      }
+      if (!r.ok) {
+        const err = await r.json().catch(() => ({}));
+        alert(err.error || 'Não foi possível quitar a multa.');
+        return;
+      }
+      await carregarPainel();
     }
 
     async function marcarFalta(id) {

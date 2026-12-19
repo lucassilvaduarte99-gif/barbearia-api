@@ -553,32 +553,36 @@ async function criarAgendamento(req: Request, res: Response) {
     const startTime = new Date(`${data}T${horario}:00.000Z`);
     const endTime = new Date(startTime.getTime() + duracaoFinal * 60000);
 
-    const criado = await prisma.appointment.create({
-      data: {
-        clientName: clienteNome || 'Cliente',
-        clientPhone: clienteTelefone || '',
-        startTime,
-        endTime,
-        status: AppointmentStatus.CONFIRMED,
-        shopId: shop.id,
-        userId: barbeiro?.id || null,
-        serviceId: servicoDb.id,
-        notes: gravarMetaNota({
-          servicoNome: servicoNomeFinal,
-          valorTotal: precoFinal,
-          multaAplicada,
-        }),
-      },
-      include: { service: true },
-    });
-
-    for (const pend of pendentesDoCliente) {
-      const metaAnt = lerMetaNota(pend.notes);
-      await prisma.appointment.update({
-        where: { id: pend.id },
-        data: { notes: gravarMetaNota({ ...metaAnt, taxaQuitada: true }) },
+    const criado = await prisma.$transaction(async (tx) => {
+      const novo = await tx.appointment.create({
+        data: {
+          clientName: clienteNome || 'Cliente',
+          clientPhone: clienteTelefone || '',
+          startTime,
+          endTime,
+          status: AppointmentStatus.CONFIRMED,
+          shopId: shop.id,
+          userId: barbeiro?.id || null,
+          serviceId: servicoDb.id,
+          notes: gravarMetaNota({
+            servicoNome: servicoNomeFinal,
+            valorTotal: precoFinal,
+            multaAplicada,
+          }),
+        },
+        include: { service: true },
       });
-    }
+
+      for (const pend of pendentesDoCliente) {
+        const metaAnt = lerMetaNota(pend.notes);
+        await tx.appointment.update({
+          where: { id: pend.id },
+          data: { notes: gravarMetaNota({ ...metaAnt, taxaQuitada: true }) },
+        });
+      }
+
+      return novo;
+    });
 
     const msgZap = `Olá ${clienteNome || 'Cliente'}! Seu horário na *${shop.name}* está confirmado para *${data}* às *${horario}* (${servicoNomeFinal} - R$ ${precoFinal.toFixed(2).replace('.', ',')}).`;
     const zapResult = await dispararWhatsapp(shop, clienteTelefone || '', msgZap);
@@ -631,6 +635,27 @@ app.get('/api/painel/resumo', exigirToken, async (req: AuthRequest, res: Respons
   } catch (err) {
     console.error('Erro no resumo do painel:', err);
     return res.status(500).json({ error: 'Erro ao carregar painel da barbearia.' });
+  }
+});
+
+app.post('/api/agendamentos/:id/concluir', exigirToken, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const atual = await prisma.appointment.findUnique({ where: { id } });
+    if (!atual) return res.status(404).json({ error: 'Agendamento não encontrado.' });
+
+    if (req.auth?.role !== UserRole.MASTER && atual.shopId !== req.auth?.shopId) {
+      return res.status(403).json({ error: 'Sem permissão para alterar este agendamento.' });
+    }
+
+    await prisma.appointment.update({
+      where: { id },
+      data: { status: AppointmentStatus.COMPLETED },
+    });
+
+    return res.json({ ok: true });
+  } catch {
+    return res.status(500).json({ error: 'Erro ao concluir agendamento.' });
   }
 });
 
